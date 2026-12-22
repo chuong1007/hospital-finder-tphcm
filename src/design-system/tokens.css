@@ -1,0 +1,73 @@
+/* ───────────── Design tokens (trích từ prototype Hospital Finder) ───────────── */
+:root {
+  color-scheme: light;
+  --brand: #155eef;
+  --brand-h: #004eeb;
+  --brand-s: #f5f8ff;
+  --brand-b: #b2ccff;
+  --text: #101828;
+  --muted: #667085;
+  --line: #d0d5dd;
+  --line2: #eaecf0;
+  --bg: #fcfcfd;
+  --card: #fff;
+  --ok: #12b76a;
+  --ok-s: #ecfdf3;
+  --ok-t: #067647;
+  --warn-s: #fffaeb;
+  --warn-t: #b54708;
+  --warn-b: #fedf89;
+  --err: #f04438;
+  --gray-s: #f2f4f7;
+  --gray-t: #344054;
+  --top: #6938ef;
+  --top-s: #f4f3ff;
+  --top-b: #bdb4fe;
+  --own-p-bg: #eff8ff;
+  --own-p-t: #175cd3;
+  --own-p-b: #b2ddff;
+  --own-t-bg: #fff6ed;
+  --own-t-t: #c4320a;
+  --own-t-b: #f9dbaf;
+
+  --sh: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --sh2: 0 12px 24px -4px rgba(16, 24, 40, 0.14);
+  --r-ctl: 8px;
+  --r-card: 12px;
+  --r-sheet: 16px;
+
+  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sat: env(safe-area-inset-top, 0px);
+  --nav-h: 64px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --brand: #528bff;
+  --brand-h: #84adff;
+  --brand-s: #162036;
+  --brand-b: #2d4272;
+  --text: #f5f5f6;
+  --muted: #94969c;
+  --line: #333741;
+  --line2: #1f242f;
+  --bg: #0c111d;
+  --card: #121926;
+  --ok-s: #0b2a20;
+  --ok-t: #75e0a7;
+  --warn-s: #2d2109;
+  --warn-t: #fec84b;
+  --warn-b: #6b4a0e;
+  --gray-s: #1f242f;
+  --gray-t: #cecfd2;
+  --top: #bdb4fe;
+  --top-s: #1e1a3a;
+  --top-b: #53389e;
+  --own-p-bg: #102a56;
+  --own-p-t: #84caff;
+  --own-p-b: #1849a9;
+  --own-t-bg: #511c10;
+  --own-t-t: #f7b27a;
+  --own-t-b: #9c2a10;
+}

@@ -1,0 +1,45 @@
+/**
+ * Tọa độ thực [lat, lon] và địa chỉ cho các bệnh viện lớn & thư mục chuyên khoa.
+ * Giúp tính khoảng cách chính xác và hiển thị đúng vị trí trên bản đồ mà không tốn API lúc chạy.
+ */
+export const KNOWN_COORDS: Record<string, { coords: [number, number]; address?: string }> = {
+  'dir-ung-buou': { coords: [10.8047, 106.6948], address: 'Số 3 Nơ Trang Long, Bình Thạnh, TP.HCM' },
+  'dir-ung-buou-2': { coords: [10.8758, 106.8142], address: 'Đường 400, Khu phố 3, Thủ Đức, TP.HCM' },
+  'dir-rhm': { coords: [10.7662, 106.6939], address: '263–265 Trần Hưng Đạo, Quận 1, TP.HCM' },
+  'dir-rhm-tw': { coords: [10.7573, 106.6634], address: '201A Nguyễn Chí Thanh, Quận 5, TP.HCM' },
+  'dir-pnt': { coords: [10.7577, 106.6673], address: '120 Hồng Bàng, Quận 5, TP.HCM' },
+  'dir-mat': { coords: [10.7759, 106.6852], address: '280 Điện Biên Phủ, Quận 3, TP.HCM' },
+  'dir-da-lieu': { coords: [10.7745, 106.6873], address: 'Số 2 Nguyễn Thông, Quận 3, TP.HCM' },
+  'dir-tmh': { coords: [10.7852, 106.6834], address: '153–157 Trần Quốc Thảo, Quận 3, TP.HCM' },
+  'dir-hung-vuong': { coords: [10.7557, 106.6625], address: '128 Hồng Bàng, Quận 5, TP.HCM' },
+  'dir-tu-du': { coords: [10.7691, 106.6844], address: '284 Cống Quỳnh, Quận 1, TP.HCM' },
+  'dir-nhi-dong-1': { coords: [10.7681, 106.6697], address: '341 Sư Vạn Hạnh, Quận 10, TP.HCM' },
+  'dir-nhi-dong-2': { coords: [10.7805, 106.7016], address: '14 Lý Tự Trọng, Quận 1, TP.HCM' },
+  'dir-ctch': { coords: [10.7544, 106.6787], address: '929 Trần Hưng Đạo, Quận 5, TP.HCM' },
+  'dir-vien-tim': { coords: [10.7785, 106.6653], address: '04 Dương Quang Trung, Quận 10, TP.HCM' },
+  'dir-nhiet-doi': { coords: [10.7524, 106.6793], address: '764 Võ Văn Kiệt, Quận 5, TP.HCM' },
+  'dir-huyet-hoc': { coords: [10.7563, 106.6639], address: '118 Hồng Bàng, Quận 5, TP.HCM' },
+  'dir-tam-than': { coords: [10.7527, 106.6805], address: '766 Võ Văn Kiệt, Quận 5, TP.HCM' },
+  'dir-binh-dan': { coords: [10.7729, 106.6812], address: '371 Điện Biên Phủ, Quận 3, TP.HCM' },
+  'dir-tam-duc': { coords: [10.7289, 106.7218], address: '04 Nguyễn Lương Bằng, Quận 7, TP.HCM' },
+
+  // Bệnh viện lớn trong danh sách BHXH
+  '79-048': { coords: [10.7577, 106.6596] },
+  '79-431': { coords: [10.7554, 106.6644] },
+  '79-030': { coords: [10.8037, 106.6945] },
+  '79-024': { coords: [10.7773, 106.6664] },
+  '79-025': { coords: [10.7915, 106.6534] },
+  '79-034': { coords: [10.8172, 106.6797] },
+  '79-013': { coords: [10.7547, 106.6713] },
+  '79-014': { coords: [10.7568, 106.6754] },
+  '79-026': { coords: [10.7699, 106.6584] },
+  '79-075': { coords: [10.7785, 106.7623] },
+  '79-037': { coords: [10.8647, 106.7589] },
+  '79-532': { coords: [10.7302, 106.5824] },
+  '79-424': { coords: [10.7859, 106.6852] },
+  '79-426': { coords: [10.7963, 106.6759] },
+  '79-669': { coords: [10.8105, 106.6673] },
+  '79-525': { coords: [10.7945, 106.7219] },
+  '79-509': { coords: [10.7301, 106.7188] },
+  '79-071': { coords: [10.7997, 106.6845] },
+}
