@@ -9,6 +9,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 body {
   font-family: var(--font);
@@ -17,6 +18,8 @@ body {
   font-size: 14px;
   line-height: 1.5;
   min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
   overscroll-behavior-y: none;
 }
 button,
@@ -84,6 +87,8 @@ h3 {
   border-radius: var(--r-card);
   box-shadow: var(--sh);
   padding: 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 .card.is-top {
   border: 1.5px solid var(--top-b);
@@ -394,6 +399,8 @@ label,
 .inp,
 select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
@@ -401,6 +408,8 @@ select {
   padding: 0 14px;
   box-shadow: var(--sh);
   font-size: 16px; /* ≥16px: iOS Safari không tự phóng to khi focus */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .inp:focus,
 select:focus {
@@ -418,6 +427,7 @@ select:focus {
   width: 20px;
   height: 20px;
   margin-top: 1px;
+  flex: none;
 }
 
 .alert {
@@ -450,11 +460,13 @@ select:focus {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  min-width: 0;
 }
 .grid4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  min-width: 0;
 }
 .row {
   display: flex;
@@ -467,7 +479,9 @@ select:focus {
 }
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 hr {
   border: 0;
@@ -516,9 +530,18 @@ hr {
 .money {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line2);
+}
+.money > :first-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.money > :last-child {
+  flex: none;
+  text-align: right;
 }
 .money b {
   font-size: 20px;
@@ -814,12 +837,16 @@ main {
 /* ───────────── Kết quả ───────────── */
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 .hos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   position: relative;
+  min-width: 0;
 }
 .hos .top {
   display: flex;
@@ -1000,7 +1027,9 @@ tr.is-top {
     display: none;
   }
   main {
-    padding: 16px 14px calc(var(--nav-h) + var(--sab) + 32px);
+    padding: 16px 16px calc(var(--nav-h) + var(--sab) + 32px);
+    max-width: 100%;
+    overflow-x: hidden;
   }
   .mobile-nav {
     display: grid;
@@ -1100,9 +1129,19 @@ tr.is-top {
     font-size: 22px;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .grid2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 16px;
+  }
+  .card.tbl {
+    padding: 0;
+  }
+  th,
+  td {
+    padding: 10px 12px;
   }
   .bar {
     grid-template-columns: 90px 1fr 32px;

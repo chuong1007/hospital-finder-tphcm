@@ -1,4 +1,4 @@
-import { Download, LayoutList, LocateFixed, MapPin, Share2, SlidersHorizontal, Table, X } from 'lucide-react'
+import { ChevronDown, Download, LayoutList, LocateFixed, MapPin, Share2, SlidersHorizontal, Table, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { PlaceCard } from '../components/PlaceCard'
 import { PLACES, placePoint, wardName, WARDS } from '../data/places'
@@ -673,10 +673,11 @@ export function FindView() {
         <div className="empty" style={{ padding: 12 }}>
           <button
             type="button"
-            className="btn p"
+            className="btn"
+            style={{ borderColor: 'var(--text)' }}
             onClick={() => setPage((p) => p + 1)}
           >
-            Xem thêm 20 cơ sở ({searchOut.items.length - shown.length} cơ sở còn lại)
+            Xem thêm ({searchOut.items.length - shown.length} cơ sở còn lại) <ChevronDown />
           </button>
         </div>
       )}
