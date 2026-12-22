@@ -139,7 +139,7 @@ export function AdvisorView() {
           <div>
             <label htmlFor="adv-ward">1. Khu vực sinh sống của bạn</label>
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <select id="adv-ward" value={wardId} onChange={(e) => setWardId(e.target.value)}>
+              <select id="adv-ward" style={{ flex: 1, minWidth: 0 }} value={wardId} onChange={(e) => setWardId(e.target.value)}>
                 <option value="">{origin ? `Theo vị trí đã đặt (${origin.label})` : '-- Chọn phường / xã --'}</option>
                 {[...WARDS]
                   .sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }))
@@ -149,7 +149,7 @@ export function AdvisorView() {
                     </option>
                   ))}
               </select>
-              <button type="button" className="btn" onClick={useGps} disabled={locating}>
+              <button type="button" className="btn" style={{ flex: 'none', minHeight: 44 }} onClick={useGps} disabled={locating}>
                 <LocateFixed /> GPS
               </button>
             </div>
