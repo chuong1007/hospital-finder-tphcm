@@ -17,26 +17,77 @@ import { addressLine, directionsUrl, fmtKm } from '../lib/labels'
 import { loadWardRings, originFromPoint } from '../lib/location'
 import { useApp } from '../store'
 
-const VECTOR_LIGHT = 'https://tiles.openfreemap.org/styles/liberty'
-const VECTOR_DARK = 'https://tiles.openfreemap.org/styles/dark'
-
-function rasterFallbackStyle(dark: boolean): StyleSpecification {
-  const variant = dark ? 'dark_all' : 'rastertiles/voyager'
+/**
+ * Tile bản đồ miễn phí 100%, KHÔNG cần API key:
+ * - Light: Esri World Street Map (siêu nhanh, rõ tên đường/phường TP.HCM)
+ * - Dark: Esri Dark Gray Canvas + lớp nhãn đường
+ * - Dự phòng: OpenStreetMap HOT (không API key)
+ */
+function buildMapStyle(dark: boolean): StyleSpecification {
+  if (dark) {
+    return {
+      version: 8,
+      sources: {
+        esriDark: {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          attribution: '© Esri, OpenStreetMap contributors',
+        },
+        esriDarkLabels: {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+        },
+      },
+      layers: [
+        { id: 'bg', type: 'background', paint: { 'background-color': '#1e293b' } },
+        { id: 'esri-dark-base', type: 'raster', source: 'esriDark', minzoom: 0, maxzoom: 19 },
+        { id: 'esri-dark-labels', type: 'raster', source: 'esriDarkLabels', minzoom: 0, maxzoom: 19 },
+      ],
+    }
+  }
   return {
     version: 8,
     sources: {
-      carto: {
+      osmHot: {
         type: 'raster',
         tiles: [
-          `https://a.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
-          `https://b.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
-          `https://c.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
+          'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+          'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
         ],
         tileSize: 256,
-        attribution: '© OpenStreetMap contributors © CARTO',
+        attribution: '© OpenStreetMap contributors · HOT',
       },
     },
-    layers: [{ id: 'carto-tiles', type: 'raster', source: 'carto', minzoom: 0, maxzoom: 20 }],
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#f1f5f9' } },
+      { id: 'osm-hot', type: 'raster', source: 'osmHot', minzoom: 0, maxzoom: 19 },
+    ],
+  }
+}
+
+function buildEsriStreetStyle(): StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      esri: {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        ],
+        tileSize: 256,
+        attribution: '© Esri, OpenStreetMap contributors',
+      },
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#f1f5f9' } },
+      { id: 'esri-street', type: 'raster', source: 'esri', minzoom: 0, maxzoom: 19 },
+    ],
   }
 }
 
@@ -64,7 +115,7 @@ export function MapView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pickOriginMode, setPickOriginMode] = useState(false)
   const [mapReady, setMapReady] = useState(false)
-  const [useFallback, setUseFallback] = useState(false)
+  const [useEsriAlt, setUseEsriAlt] = useState(false)
 
   const visiblePlaces = useMemo(() => {
     return PLACES.filter((p) => {
@@ -76,7 +127,6 @@ export function MapView() {
   }, [specFilter, onlyTop, onlyNew])
 
   const geojson = useMemo(() => {
-    // Sắp để Tuyến cuối vẽ lên trên cùng dễ chạm
     const ordered = [...visiblePlaces].sort(
       (a, b) => Number(!a.inBhytList || a.level === 'S') - Number(!b.inBhytList || b.level === 'S'),
     )
@@ -99,49 +149,41 @@ export function MapView() {
     }
   }, [visiblePlaces])
 
-  // Khởi tạo MapLibre GL kèm cơ chế tự dự phòng sang Carto Raster nếu mạng chặn Vector tiles
+  // Khởi tạo MapLibre GL bằng tile miễn phí không API key (bỏ Carto)
   useEffect(() => {
     if (!containerRef.current) return
-    let loaded = false
-    const style = useFallback
-      ? rasterFallbackStyle(theme === 'dark')
-      : theme === 'dark'
-        ? VECTOR_DARK
-        : VECTOR_LIGHT
+    const style =
+      theme === 'dark' ? buildMapStyle(true) : useEsriAlt ? buildEsriStreetStyle() : buildMapStyle(false)
 
     const m = new LibreMap({
       container: containerRef.current,
       style,
       center: origin ? [origin.point[1], origin.point[0]] : [106.695, 10.785],
-      zoom: origin ? 12.8 : 11.2,
+      zoom: origin ? 13 : 11.4,
       attributionControl: { compact: true },
     })
     m.addControl(new NavigationControl({ showCompass: true }), 'top-right')
     mapRef.current = m
 
-    const markReady = () => {
-      if (!loaded) {
-        loaded = true
-        setMapReady(true)
-        m.resize()
+    let tileErrors = 0
+    m.on('load', () => {
+      setMapReady(true)
+      m.resize()
+    })
+    m.on('error', () => {
+      tileErrors++
+      if (tileErrors >= 3 && theme !== 'dark' && !useEsriAlt) {
+        setUseEsriAlt(true)
       }
-    }
-
-    m.on('load', markReady)
-    const fallbackTimer = setTimeout(() => {
-      if (!loaded && !useFallback) {
-        setUseFallback(true)
-      }
-    }, 5500)
+    })
 
     return () => {
-      clearTimeout(fallbackTimer)
       setMapReady(false)
       m.remove()
       mapRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, useFallback])
+  }, [theme, useEsriAlt])
 
   // Nạp lớp dữ liệu bệnh viện
   useEffect(() => {

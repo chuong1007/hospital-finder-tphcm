@@ -549,11 +549,11 @@ export function FindView() {
               <button
                 key={item.place.id}
                 type="button"
-                className={`card link${item.place.level === 'S' ? ' is-top' : ''}`}
+                className={`card link sug${item.place.level === 'S' ? ' is-top' : ''}`}
                 onClick={() => openDetail(item.place.id)}
               >
-                <small style={{ color: 'var(--brand)', fontWeight: 600 }}>{item.title}</small>
-                <b style={{ display: 'block', margin: '4px 0' }}>{item.place.name}</b>
+                <small>{item.title}</small>
+                <b>{item.place.name}</b>
                 <span className="meta">
                   {fmtKm(item.dist)} · {wardName(item.place.wardId)}
                 </span>

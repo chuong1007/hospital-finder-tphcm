@@ -16,10 +16,12 @@ interface AppState {
   compareOpen: boolean
   emergencyOpen: boolean
   authOpen: boolean
+  locationOpen: boolean
   openDetail: (id: string | null) => void
   setCompareOpen: (v: boolean) => void
   setEmergencyOpen: (v: boolean) => void
   setAuthOpen: (v: boolean) => void
+  setLocationOpen: (v: boolean) => void
   setTheme: (t: Theme) => void
   toggleSaved: (id: string) => void
   setNote: (id: string, note: string) => void
@@ -52,10 +54,12 @@ export const useApp = create<AppState>()(
       compareOpen: false,
       emergencyOpen: false,
       authOpen: false,
+      locationOpen: false,
       openDetail: (detailId) => set({ detailId }),
       setCompareOpen: (compareOpen) => set({ compareOpen }),
       setEmergencyOpen: (emergencyOpen) => set({ emergencyOpen }),
       setAuthOpen: (authOpen) => set({ authOpen }),
+      setLocationOpen: (locationOpen) => set({ locationOpen }),
       setTheme: (theme) => set({ theme }),
       toggleSaved: (id) => {
         const has = get().saved.includes(id)

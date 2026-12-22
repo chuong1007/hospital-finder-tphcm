@@ -5,7 +5,7 @@ import { estimateMotorbikeMinutes } from '../lib/location'
 import type { ResultItem } from '../lib/search'
 import { useApp } from '../store'
 import { Highlight } from './Highlight'
-import { LeaderBadge, OwnershipBadge, PlaceBadges } from './PlaceBadges'
+import { LeaderBadge, LevelBadge, OwnershipBadge, PlaceBadges } from './PlaceBadges'
 
 interface Props {
   item: ResultItem
@@ -41,6 +41,7 @@ export function PlaceCard({ item, rank, query = '' }: Props) {
                 <Highlight text={p.name} query={query} />
               </h3>
               <OwnershipBadge ownership={p.ownership} />
+              {p.level && <LevelBadge level={p.level} />}
               {isLeader && <LeaderBadge label={spec.badge} />}
             </div>
             <div className="meta" style={{ marginTop: 2 }}>
@@ -58,7 +59,7 @@ export function PlaceCard({ item, rank, query = '' }: Props) {
           </div>
         )}
       </div>
-      <PlaceBadges place={p} spec={spec} hideLeader={isLeader} />
+      <PlaceBadges place={p} spec={spec} hideLeader={isLeader} hideLevel={Boolean(p.level)} />
       {spec && <div className="why">{spec.why}</div>}
       <div className="meta" style={{ color: 'var(--text)' }}>
         {addressLine(p)}

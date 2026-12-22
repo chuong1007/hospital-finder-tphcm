@@ -3,10 +3,10 @@ import {
   Calculator,
   LayoutGrid,
   Map as MapIcon,
+  MapPin,
   Moon,
   PhoneCall,
   Search,
-  ShieldCheck,
   Sparkles,
   Sun,
 } from 'lucide-react'
@@ -15,6 +15,7 @@ import { AuthDialog } from './components/AuthDialog'
 import { CompareDialog } from './components/CompareDialog'
 import { DetailDialog } from './components/DetailDialog'
 import { EmergencyDialog } from './components/EmergencyDialog'
+import { LocationDialog } from './components/LocationDialog'
 import { Omnibox } from './components/Omnibox'
 import { wardName } from './data/places'
 import { href, useRoute, useScrollTopOnView, type ViewId } from './router'
@@ -57,7 +58,7 @@ export function App() {
   const origin = useApp((s) => s.origin)
   const toast = useApp((s) => s.toast)
   const setEmergencyOpen = useApp((s) => s.setEmergencyOpen)
-  const setAuthOpen = useApp((s) => s.setAuthOpen)
+  const setLocationOpen = useApp((s) => s.setLocationOpen)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -91,11 +92,21 @@ export function App() {
           <div className="grow">
             <Omnibox />
           </div>
-          <div className="where">
-            {origin
-              ? `📍 ${origin.wardId >= 0 ? wardName(origin.wardId) : origin.label}`
-              : 'Chưa chọn vị trí'}
-          </div>
+          <button
+            type="button"
+            className="where"
+            title="Bấm để đổi hoặc bỏ vị trí hiện tại"
+            onClick={() => setLocationOpen(true)}
+          >
+            <MapPin aria-hidden />
+            <span>
+              {origin
+                ? origin.wardId >= 0
+                  ? wardName(origin.wardId)
+                  : origin.label
+                : 'Chọn vị trí'}
+            </span>
+          </button>
           <button
             type="button"
             className="btn icon-btn"
@@ -105,15 +116,6 @@ export function App() {
             onClick={() => setEmergencyOpen(true)}
           >
             <PhoneCall />
-          </button>
-          <button
-            type="button"
-            className="btn icon-btn"
-            aria-label="Quyền riêng tư & dữ liệu"
-            title="Quyền riêng tư & dữ liệu"
-            onClick={() => setAuthOpen(true)}
-          >
-            <ShieldCheck />
           </button>
           <button
             type="button"
@@ -176,6 +178,7 @@ export function App() {
       <DetailDialog />
       <CompareDialog />
       <EmergencyDialog />
+      <LocationDialog />
       <AuthDialog />
 
       {toast && (

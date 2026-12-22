@@ -7,7 +7,7 @@ import { referralOptions } from '../lib/referral'
 import { submitFacilityFeedback } from '../lib/supabase'
 import { useNavigate } from '../router'
 import { useApp } from '../store'
-import { LeaderBadge, OwnershipBadge, PlaceBadges } from './PlaceBadges'
+import { LeaderBadge, LevelBadge, OwnershipBadge, PlaceBadges } from './PlaceBadges'
 
 /** Hộp thoại chi tiết: modal trên desktop, bottom sheet trên điện thoại. */
 export function DetailDialog() {
@@ -93,9 +93,10 @@ export function DetailDialog() {
                 {place.name}
               </h2>
               <OwnershipBadge ownership={place.ownership} />
+              {place.level && <LevelBadge level={place.level} />}
               {Object.values(place.specialties).some((s) => s.badge === 'Đầu ngành') && <LeaderBadge />}
             </div>
-            <PlaceBadges place={place} />
+            <PlaceBadges place={place} hideLevel={Boolean(place.level)} />
           </div>
           <p>{addressLine(place)}</p>
           <p className="meta">

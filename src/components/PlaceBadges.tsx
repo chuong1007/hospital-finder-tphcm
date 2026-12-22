@@ -1,9 +1,17 @@
 import { getOpenStatus } from '../lib/hours'
 import { LEVEL_LABEL, OWNERSHIP_LABEL, STATUS_LABEL } from '../lib/labels'
-import type { Ownership, Place, SpecialtyScore } from '../lib/types'
+import type { Level, Ownership, Place, SpecialtyScore } from '../lib/types'
 
 export function OwnershipBadge({ ownership }: { ownership: Ownership }) {
   return <span className={`badge own-${ownership}`}>{OWNERSHIP_LABEL[ownership]}</span>
+}
+
+export function LevelBadge({ level }: { level: Level }) {
+  return (
+    <span className={`badge ${level === 'S' ? 'lv-solid' : 'lv'}`}>
+      Cấp {LEVEL_LABEL[level].toLowerCase()}
+    </span>
+  )
 }
 
 export function LeaderBadge({ label = 'Đầu ngành' }: { label?: string }) {
@@ -14,11 +22,14 @@ export function PlaceBadges({
   place,
   spec,
   hideLeader = false,
+  hideLevel = false,
 }: {
   place: Place
   spec?: SpecialtyScore
   /** true khi tag ★ Đầu ngành đã được đặt cạnh tên bệnh viện / tag Công lập - Tư nhân. */
   hideLeader?: boolean
+  /** true khi tag Cấp ... đã được đặt cạnh tên bệnh viện. */
+  hideLevel?: boolean
 }) {
   const open = getOpenStatus(place)
   const openClass =
@@ -48,11 +59,7 @@ export function PlaceBadges({
       ) : (
         <span className="badge warn">Khám theo giấy chuyển tuyến</span>
       )}
-      {place.level && (
-        <span className={`badge ${place.level === 'S' ? 'lv-solid' : 'lv'}`}>
-          Cấp {LEVEL_LABEL[place.level].toLowerCase()}
-        </span>
-      )}
+      {!hideLevel && place.level && <LevelBadge level={place.level} />}
       <span className={`badge ${openClass}`}>● {open.label}</span>
       {!!place.bhyt?.minAge && <span className="badge">Không nhận dưới {place.bhyt.minAge} tuổi</span>}
       {!!place.bhyt?.conditions.length && <span className="badge renew">Có điều kiện</span>}
