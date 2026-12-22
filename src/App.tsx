@@ -1,12 +1,12 @@
 import {
   Bookmark,
   Calculator,
-  Cloud,
   LayoutGrid,
   Map as MapIcon,
   Moon,
   PhoneCall,
   Search,
+  ShieldCheck,
   Sparkles,
   Sun,
 } from 'lucide-react'
@@ -109,11 +109,11 @@ export function App() {
           <button
             type="button"
             className="btn icon-btn"
-            aria-label="Đồng bộ đám mây & quyền riêng tư"
-            title="Đồng bộ đám mây & quyền riêng tư"
+            aria-label="Quyền riêng tư & dữ liệu"
+            title="Quyền riêng tư & dữ liệu"
             onClick={() => setAuthOpen(true)}
           >
-            <Cloud />
+            <ShieldCheck />
           </button>
           <button
             type="button"

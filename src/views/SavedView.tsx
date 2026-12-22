@@ -1,4 +1,4 @@
-import { Cloud, Download } from 'lucide-react'
+import { Download, ShieldCheck } from 'lucide-react'
 import { useMemo } from 'react'
 import { PlaceCard } from '../components/PlaceCard'
 import { PLACE_BY_ID, placePoint } from '../data/places'
@@ -59,12 +59,12 @@ export function SavedView() {
         <div>
           <h1>Danh sách đã lưu ({items.length})</h1>
           <p className="sub" style={{ marginBottom: 0 }}>
-            Lưu trên thiết bị này — bấm “Đồng bộ đám mây” để dùng chung trên điện thoại & máy tính.
+            Lưu riêng tư trực tiếp trên thiết bị này, không cần đăng nhập.
           </p>
         </div>
         <div className="row">
           <button className="btn s" onClick={() => setAuthOpen(true)}>
-            <Cloud /> Đồng bộ đám mây
+            <ShieldCheck /> Quyền riêng tư
           </button>
           {items.length > 0 && (
             <button className="btn s" onClick={exportSavedCsv}>

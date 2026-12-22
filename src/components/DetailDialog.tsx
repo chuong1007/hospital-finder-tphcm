@@ -4,7 +4,7 @@ import { PLACE_BY_ID, wardName } from '../data/places'
 import { SPECIALTY_BY_ID } from '../data/specialties'
 import { addressLine, directionsUrl, fmtKm } from '../lib/labels'
 import { referralOptions } from '../lib/referral'
-import { submitFacilityFeedback, supabase } from '../lib/supabase'
+import { submitFacilityFeedback } from '../lib/supabase'
 import { useNavigate } from '../router'
 import { useApp } from '../store'
 import { LeaderBadge, OwnershipBadge, PlaceBadges } from './PlaceBadges'
@@ -54,11 +54,9 @@ export function DetailDialog() {
     e.preventDefault()
     if (!place) return
     setSending(true)
-    const u = (await supabase?.auth.getUser())?.data.user
     const res = await submitFacilityFeedback({
       facilityId: place.id,
       message: reportText,
-      userId: u?.id,
     })
     setSending(false)
     if (res.ok) {

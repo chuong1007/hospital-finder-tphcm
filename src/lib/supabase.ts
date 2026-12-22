@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Tự làm sạch biến môi trường phòng trường hợp dán nhầm trên Vercel:
@@ -29,7 +29,6 @@ export function normalizeSupabaseKey(raw: string | undefined): string | null {
   if (!raw) return null
   let v = raw.trim().replace(/^['"]|['"]$/g, '').trim()
   v = v.replace(/^VITE_SUPABASE_ANON_KEY\s*=\s*/i, '').trim()
-  // Nếu lỡ dán cả 2 dòng vào cùng 1 ô, tách lấy phần JWT đầu tiên
   v = v.split(/\s+/)[0] ?? ''
   return v.length >= 20 ? v : null
 }
@@ -59,9 +58,9 @@ function initClient(): SupabaseClient | null {
   try {
     return createClient(cleanUrl, cleanKey, {
       auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
       },
     })
   } catch {
@@ -72,42 +71,10 @@ function initClient(): SupabaseClient | null {
 export const supabase: SupabaseClient | null = initClient()
 export const isSupabaseConfigured = Boolean(supabase)
 
-/** Tải danh sách cơ sở đã lưu từ Supabase (bảo vệ bằng RLS theo auth.uid()). */
-export async function fetchCloudSaved(user: User): Promise<{ ids: string[]; notes: Record<string, string> } | null> {
-  if (!supabase) return null
-  const { data, error } = await supabase
-    .from('saved_facilities')
-    .select('facility_id, note')
-    .eq('user_id', user.id)
-  if (error || !data) return null
-  const ids: string[] = []
-  const notes: Record<string, string> = {}
-  for (const row of data) {
-    ids.push(row.facility_id)
-    if (row.note) notes[row.facility_id] = row.note
-  }
-  return { ids, notes }
-}
-
-/** Đồng bộ danh sách đã lưu hiện tại lên Supabase. */
-export async function pushCloudSaved(user: User, ids: string[], notes: Record<string, string>): Promise<boolean> {
-  if (!supabase) return false
-  await supabase.from('saved_facilities').delete().eq('user_id', user.id)
-  if (!ids.length) return true
-  const rows = ids.slice(0, 200).map((facility_id) => ({
-    user_id: user.id,
-    facility_id: facility_id.slice(0, 40),
-    note: (notes[facility_id] ?? '').slice(0, 300),
-  }))
-  const { error } = await supabase.from('saved_facilities').upsert(rows)
-  return !error
-}
-
-/** Gửi góp ý / báo sai thông tin cơ sở. */
+/** Gửi góp ý / báo sai thông tin cơ sở (ẩn danh, không yêu cầu đăng nhập). */
 export async function submitFacilityFeedback(payload: {
   facilityId: string
   message: string
-  userId?: string
 }): Promise<{ ok: boolean; error?: string }> {
   if (!supabase) {
     return { ok: false, error: 'Chưa cấu hình Supabase. Góp ý tạm thời chưa gửi lên máy chủ được.' }
@@ -117,7 +84,7 @@ export async function submitFacilityFeedback(payload: {
   const { error } = await supabase.from('facility_feedback').insert({
     facility_id: payload.facilityId.slice(0, 40),
     message: msg,
-    user_id: payload.userId ?? null,
+    user_id: null,
   })
   if (error) return { ok: false, error: 'Không gửi được góp ý, vui lòng thử lại sau.' }
   return { ok: true }
