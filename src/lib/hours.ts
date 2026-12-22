@@ -70,21 +70,61 @@ export function isCurrentlyOpen(place: Place, now: Date = new Date()): boolean {
   return s === 'open24' || s === 'open' || s === 'closing'
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Chuẩn hóa cách ghi giờ tiếng Việt sang dạng rõ ràng HH:MM - HH:MM.
+ * Ví dụ: "từ 7 giờ đến 16 giờ" → "từ 07:00 - 16:00",
+ * "07 giờ 30 phút đến 11 giờ 30 phút" → "07:30 - 11:30",
+ * "07h00 đến 11h00" → "07:00 - 11:00".
+ */
+export function formatHoursText(text: string): string {
+  if (!text) return text
+  let out = text
+    // "07 giờ 30 phút", "13giờ 30", "7 giờ 00"
+    .replace(/\b(\d{1,2})\s*giờ\s*(\d{1,2})(?:\s*phút)?\b/gi, (_, h, m) => {
+      const hh = Number(h)
+      const mm = Number(m)
+      return hh <= 24 && mm < 60 ? `${pad2(hh)}:${pad2(mm)}` : `${h} giờ ${m}`
+    })
+    // "7 giờ", "16 giờ"
+    .replace(/\b(\d{1,2})\s*giờ(?:\s*00)?(?:\s*phút)?\b/gi, (_, h) => {
+      const hh = Number(h)
+      return hh <= 24 ? `${pad2(hh)}:00` : `${h} giờ`
+    })
+    // "7h30", "07h00", "7h"
+    .replace(/\b(\d{1,2})\s*h\s*(\d{2})?\b/gi, (_, h, m) => {
+      const hh = Number(h)
+      const mm = m ? Number(m) : 0
+      return hh <= 24 && mm < 60 ? `${pad2(hh)}:${pad2(mm)}` : `${h}h${m ?? ''}`
+    })
+    // "7:00" -> "07:00"
+    .replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h, m) => {
+      const hh = Number(h)
+      const mm = Number(m)
+      return hh <= 24 && mm < 60 ? `${pad2(hh)}:${pad2(mm)}` : `${h}:${m}`
+    })
+    // "07:00 đến 16:00" -> "07:00 - 16:00"
+    .replace(/(\d{2}:\d{2})\s+(?:đến|tới)\s+(\d{2}:\d{2})/gi, '$1 - $2')
+
+  return out
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
 /**
  * Trả về chuỗi khung giờ làm việc gọn gàng để hiển thị khi hover vào tag trạng thái giờ.
  */
 export function getHoursSummary(place: Place): string {
   const f = place.bhyt
   if (!f) {
-    return 'Thứ 2 – Thứ 6: 07:00 – 16:30\nSáng Thứ 7: 07:00 – 11:30\nNghỉ CN (trừ cấp cứu)\n(Tham khảo giờ hành chính)'
+    return 'Thứ 2 – Thứ 6: 07:00 - 16:30\nSáng Thứ 7: 07:00 - 11:30\nNghỉ CN (trừ cấp cứu)\n(Tham khảo giờ hành chính)'
   }
   const raw = (f.hours ?? '').trim()
   if (raw) {
-    const cleaned = raw
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .join('\n')
+    const cleaned = formatHoursText(raw)
     if (f.er && !/24\s*\/\s*(24|7)|cả ngày|suốt ngày/.test(cleaned.toLowerCase())) {
       return `Cấp cứu / trực: 24/24\n${cleaned}`
     }

@@ -2,6 +2,7 @@ import { Bookmark, BookmarkCheck, Calculator, Copy, Flag, Navigation } from 'luc
 import { useEffect, useRef, useState } from 'react'
 import { PLACE_BY_ID, wardName } from '../data/places'
 import { SPECIALTY_BY_ID } from '../data/specialties'
+import { formatHoursText } from '../lib/hours'
 import { addressLine, directionsUrl, fmtKm } from '../lib/labels'
 import { referralOptions } from '../lib/referral'
 import { submitFacilityFeedback } from '../lib/supabase'
@@ -165,7 +166,7 @@ export function DetailDialog() {
                 <p>
                   <b>Giờ khám và ghi chú</b>
                 </p>
-                <div className="note">{f.hours}</div>
+                <div className="note">{formatHoursText(f.hours)}</div>
               </div>
               <p className="meta">Nhãn công lập / tư nhân được suy từ tên cơ sở, không có trong danh sách của BHXH.</p>
             </>
