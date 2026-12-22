@@ -114,7 +114,7 @@ export async function resolveAddress(query: string): Promise<{ origin?: Origin; 
 
   return {
     error:
-      'Chưa tìm thấy địa chỉ này. Bạn hãy ghi kèm tên phường (ví dụ: “Phường Sài Gòn”, “Phường Thủ Đức”) hoặc chọn điểm trực tiếp trên tab Bản đồ.',
+      'Chưa tìm thấy địa chỉ này. Bạn hãy ghi kèm tên phường (ví dụ: “Phường Sài Gòn”, “Phường Thủ Đức”) hoặc bấm GPS để định vị.',
   }
 }
 

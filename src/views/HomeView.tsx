@@ -1,4 +1,4 @@
-import { CalendarPlus, Compass, PhoneCall, Sparkles } from 'lucide-react'
+import { CalendarPlus, PhoneCall, Search, Sparkles } from 'lucide-react'
 import { FACILITIES, PLACES, placePoint, WARDS } from '../data/places'
 import { POPULAR_SPECIALTIES, SPECIALTY_BY_ID } from '../data/specialties'
 import { nextRegWindow } from '../lib/bhyt'
@@ -116,8 +116,8 @@ export function HomeView() {
             <button className="btn hero-white" onClick={() => navigate('advisor')}>
               Bắt đầu tư vấn 4 bước
             </button>
-            <button className="btn hero-glass" onClick={() => navigate('map')}>
-              <Compass /> Mở bản đồ
+            <button className="btn hero-glass" onClick={() => navigate('find')}>
+              <Search /> Tra cứu danh sách
             </button>
           </div>
         </div>

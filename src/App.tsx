@@ -2,7 +2,6 @@ import {
   Bookmark,
   Calculator,
   LayoutGrid,
-  Map as MapIcon,
   MapPin,
   Moon,
   PhoneCall,
@@ -32,7 +31,6 @@ const LazyMapView = lazy(() => import('./views/MapView').then((m) => ({ default:
 const SIDE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'home', label: 'Tổng quan', icon: LayoutGrid },
   { id: 'find', label: 'Tìm bệnh viện', icon: Search },
-  { id: 'map', label: 'Bản đồ', icon: MapIcon },
   { id: 'advisor', label: 'Trợ lý chọn nơi KCB', icon: Sparkles },
   { id: 'cost', label: 'Chi phí BHYT', icon: Calculator },
   { id: 'saved', label: 'Đã lưu', icon: Bookmark },
@@ -41,7 +39,6 @@ const SIDE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
 const MOBILE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'home', label: 'Tổng quan', icon: LayoutGrid },
   { id: 'find', label: 'Tìm kiếm', icon: Search },
-  { id: 'map', label: 'Bản đồ', icon: MapIcon },
   { id: 'saved', label: 'Đã lưu', icon: Bookmark },
   { id: 'cost', label: 'Chi phí', icon: Calculator },
 ]
