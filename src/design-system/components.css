@@ -361,9 +361,9 @@ h3 {
   font-weight: 600;
 }
 .badge.gold {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  background: #e87b06;
   color: #ffffff;
-  border-color: #d97706;
+  border-color: transparent;
   font-weight: 600;
 }
 .badge.own-P {
