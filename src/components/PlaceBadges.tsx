@@ -42,6 +42,7 @@ export function PlaceBadges({
           : ''
 
   const isLeader = spec?.badge === 'Đầu ngành'
+  const isFit = spec?.badge === 'Phù hợp'
   const showSpecBadge = Boolean(spec && spec.score >= 72 && !(hideLeader && isLeader))
   // Tránh hiện trùng 2 tag "★ Tuyến cuối" khi vừa có điểm chuyên khoa vừa thuộc cấp S
   const showTopLevelBadge = place.level === 'S' && !(showSpecBadge && spec?.badge === 'Tuyến cuối')
@@ -49,8 +50,11 @@ export function PlaceBadges({
   return (
     <div className="badges">
       {showSpecBadge && spec && (
-        <span className={`badge ${isLeader ? 'gold' : spec.score >= 84 ? 'tc' : 'expert'}`}>
-          ★ {spec.badge}
+        <span
+          className={`badge ${isLeader ? 'gold' : isFit ? 'new' : spec.score >= 84 ? 'tc' : 'expert'}`}
+          style={isFit ? { fontWeight: 600 } : undefined}
+        >
+          {isFit ? '✓' : '★'} {spec.badge}
         </span>
       )}
       {showTopLevelBadge && <span className="badge tc">★ Tuyến cuối</span>}
