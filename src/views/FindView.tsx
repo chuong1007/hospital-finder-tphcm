@@ -20,9 +20,6 @@ export function FindView() {
   const origin = useApp((s) => s.origin)
   const setOrigin = useApp((s) => s.setOrigin)
   const openDetail = useApp((s) => s.openDetail)
-  const compare = useApp((s) => s.compare)
-  const clearCompare = useApp((s) => s.clearCompare)
-  const setCompareOpen = useApp((s) => s.setCompareOpen)
   const showToast = useApp((s) => s.showToast)
 
   const q = params.get('q') ?? ''
@@ -682,26 +679,6 @@ export function FindView() {
         </div>
       )}
 
-      {compare.length > 0 && (
-        <div className="card tray">
-          <span>
-            Đang chọn <b>{compare.length}/3</b> cơ sở để so sánh
-          </span>
-          <div className="row">
-            <button type="button" className="btn s" onClick={clearCompare}>
-              Bỏ chọn
-            </button>
-            <button
-              type="button"
-              className="btn s p"
-              disabled={compare.length < 2}
-              onClick={() => setCompareOpen(true)}
-            >
-              So sánh ngay
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   )
 }

@@ -78,7 +78,13 @@ export const useApp = create<AppState>()(
         } else if (cur.length >= 3) {
           get().showToast('Chỉ so sánh tối đa 3 cơ sở cùng lúc.')
         } else {
-          set({ compare: [...cur, id] })
+          const next = [...cur, id]
+          set({ compare: next })
+          if (next.length === 1) {
+            get().showToast('Đã chọn 1/3 để so sánh. Chọn thêm ít nhất 1 cơ sở nữa nhé!')
+          } else {
+            get().showToast(`Đã chọn ${next.length}/3 cơ sở — bấm “So sánh ngay” ở thanh bên dưới.`)
+          }
         }
       },
       clearCompare: () => set({ compare: [], compareOpen: false }),

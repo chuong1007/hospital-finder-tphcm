@@ -1043,6 +1043,29 @@ tr.is-top {
   z-index: 500;
   flex-wrap: wrap;
 }
+.compare-tray {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+  width: min(860px, calc(100vw - 32px));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1.5px solid var(--brand-b);
+  box-shadow: 0 16px 36px -8px rgba(16, 24, 40, 0.22);
+  z-index: 650;
+}
+@media (max-width: 900px) {
+  .compare-tray {
+    bottom: calc(var(--nav-h) + var(--sab) + 10px);
+    width: calc(100vw - 24px);
+    padding: 10px 12px;
+  }
+}
 .map-wrap {
   position: relative;
   height: calc(100dvh - 250px);

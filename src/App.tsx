@@ -12,6 +12,7 @@ import {
 import { lazy, Suspense, useEffect } from 'react'
 import { AuthDialog } from './components/AuthDialog'
 import { CompareDialog } from './components/CompareDialog'
+import { CompareTray } from './components/CompareTray'
 import { DetailDialog } from './components/DetailDialog'
 import { EmergencyDialog } from './components/EmergencyDialog'
 import { LocationDialog } from './components/LocationDialog'
@@ -172,6 +173,7 @@ export function App() {
         ))}
       </nav>
 
+      <CompareTray />
       <DetailDialog />
       <CompareDialog />
       <EmergencyDialog />

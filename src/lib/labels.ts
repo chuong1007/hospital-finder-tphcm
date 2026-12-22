@@ -22,6 +22,17 @@ export function directionsUrl(p: Place, origin?: Origin | null): string {
   return origin ? base + '&origin=' + origin.point.join(',') : base
 }
 
+/** Chuẩn hóa dấu phẩy ngăn cách địa chỉ (số nhà/đường, phường/xã, TP.HCM). */
+export function formatAddress(raw: string): string {
+  return raw
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/([^\s,;(-])\s+(?=(?:phường|xã|đặc khu)\s+)/gi, '$1, ')
+    .replace(/([^\s,;(-])\s+(?=(?:thành phố|tp\.?\s*hồ chí minh|tp\.?\s*hcm|tphcm))/gi, '$1, ')
+    .replace(/,\s*,+/g, ',')
+}
+
 export function addressLine(p: Place): string {
-  return p.address ?? (p.area ? p.area + ' · địa chỉ chi tiết đang được cập nhật' : '')
+  if (p.address) return formatAddress(p.address)
+  return p.area ? formatAddress(p.area) + ' · địa chỉ chi tiết đang được cập nhật' : ''
 }
