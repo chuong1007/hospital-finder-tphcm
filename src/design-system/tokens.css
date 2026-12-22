@@ -20,6 +20,7 @@
   --warn-b: #fcd34d;
   --err: #e11d48;
   --red-tc: #e11d48;
+  --red-tc-t: #e11d48;
   --red-tc-s: #fff1f2;
   --red-tc-b: #fda4af;
   --gray-s: #f1f5f9;
@@ -68,6 +69,7 @@
   --warn-b: #b45309;
   --err: #fb7185;
   --red-tc: #e11d48;
+  --red-tc-t: #fda4af;
   --red-tc-s: #3b0a18;
   --red-tc-b: #9f1239;
   --gray-s: #1e293b;

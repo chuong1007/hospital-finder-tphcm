@@ -9,7 +9,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  overflow-x: hidden;
 }
 body {
   font-family: var(--font);
@@ -18,9 +17,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   min-height: 100dvh;
-  width: 100%;
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
+  overflow-x: clip;
 }
 button,
 input,
@@ -358,9 +355,15 @@ h3 {
   font-weight: 600;
 }
 .badge.tc {
-  background: var(--red-tc);
+  background: var(--red-tc-s);
+  color: var(--red-tc-t);
+  border-color: var(--red-tc-b);
+  font-weight: 600;
+}
+.badge.gold {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
   color: #ffffff;
-  border-color: var(--red-tc);
+  border-color: #d97706;
   font-weight: 600;
 }
 .badge.own-P {
@@ -377,9 +380,9 @@ h3 {
   border-color: var(--line);
 }
 .badge.expert {
-  background: var(--red-tc-s);
-  color: var(--red-tc);
-  border-color: var(--red-tc-b);
+  background: var(--warn-s);
+  color: var(--warn-t);
+  border-color: var(--warn-b);
   font-weight: 600;
 }
 .badges {
@@ -868,18 +871,38 @@ main {
   display: grid;
   place-items: center;
   font-weight: 700;
-  background: var(--gray-s);
+  font-size: 13px;
+  background: var(--card);
   color: var(--gray-t);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--sh);
 }
-.rank.r1 {
-  background: var(--top);
-  color: var(--card);
+.card.is-top .rank {
+  background: var(--card);
+  color: var(--brand);
+  border-color: var(--top-b);
+}
+.rank.r1,
+.card.is-top .rank.r1 {
+  background: var(--brand);
+  color: #ffffff;
+  border-color: var(--brand);
 }
 .rank.r2,
-.rank.r3 {
-  background: var(--top-s);
-  color: var(--top);
-  border: 1px solid var(--top-b);
+.rank.r3,
+.card.is-top .rank.r2,
+.card.is-top .rank.r3 {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #60a5fa;
+}
+[data-theme='dark'] .rank.r2,
+[data-theme='dark'] .rank.r3,
+[data-theme='dark'] .card.is-top .rank.r2,
+[data-theme='dark'] .card.is-top .rank.r3 {
+  background: #1e3a8a;
+  color: #bfdbfe;
+  border-color: #3b82f6;
 }
 .why {
   font-size: 13px;
@@ -1029,7 +1052,6 @@ tr.is-top {
   main {
     padding: 16px 16px calc(var(--nav-h) + var(--sab) + 32px);
     max-width: 100%;
-    overflow-x: hidden;
   }
   .mobile-nav {
     display: grid;

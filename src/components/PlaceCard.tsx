@@ -5,7 +5,7 @@ import { estimateMotorbikeMinutes } from '../lib/location'
 import type { ResultItem } from '../lib/search'
 import { useApp } from '../store'
 import { Highlight } from './Highlight'
-import { PlaceBadges } from './PlaceBadges'
+import { LeaderBadge, OwnershipBadge, PlaceBadges } from './PlaceBadges'
 
 interface Props {
   item: ResultItem
@@ -23,22 +23,27 @@ export function PlaceCard({ item, rank, query = '' }: Props) {
   const origin = useApp((s) => s.origin)
 
   const eta = distanceKm !== undefined ? estimateMotorbikeMinutes(distanceKm) : null
+  const isLeader = spec?.badge === 'Đầu ngành'
 
   return (
     <article className={`card hos${p.level === 'S' ? ' is-top' : ''}`}>
       <div className="top">
-        <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 12 }}>
+        <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 12, minWidth: 0 }}>
           {rank !== undefined && <span className={`rank${rank <= 3 ? ' r' + rank : ''}`}>{rank}</span>}
-          <div>
-            <h3
-              role="button"
-              tabIndex={0}
-              onClick={() => openDetail(p.id)}
-              onKeyDown={(e) => e.key === 'Enter' && openDetail(p.id)}
-            >
-              <Highlight text={p.name} query={query} />
-            </h3>
-            <div className="meta">
+          <div style={{ minWidth: 0 }}>
+            <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <h3
+                role="button"
+                tabIndex={0}
+                onClick={() => openDetail(p.id)}
+                onKeyDown={(e) => e.key === 'Enter' && openDetail(p.id)}
+              >
+                <Highlight text={p.name} query={query} />
+              </h3>
+              <OwnershipBadge ownership={p.ownership} />
+              {isLeader && <LeaderBadge label={spec.badge} />}
+            </div>
+            <div className="meta" style={{ marginTop: 2 }}>
               {p.bhyt ? `Mã ${p.bhyt.code} · ${wardName(p.wardId)}` : p.area}
               {spec && <span className="score"> · Điểm chuyên môn {spec.score}</span>}
             </div>
@@ -53,7 +58,7 @@ export function PlaceCard({ item, rank, query = '' }: Props) {
           </div>
         )}
       </div>
-      <PlaceBadges place={p} spec={spec} />
+      <PlaceBadges place={p} spec={spec} hideLeader={isLeader} />
       {spec && <div className="why">{spec.why}</div>}
       <div className="meta" style={{ color: 'var(--text)' }}>
         {addressLine(p)}

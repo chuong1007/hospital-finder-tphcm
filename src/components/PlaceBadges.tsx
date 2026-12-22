@@ -1,8 +1,25 @@
 import { getOpenStatus } from '../lib/hours'
 import { LEVEL_LABEL, OWNERSHIP_LABEL, STATUS_LABEL } from '../lib/labels'
-import type { Place, SpecialtyScore } from '../lib/types'
+import type { Ownership, Place, SpecialtyScore } from '../lib/types'
 
-export function PlaceBadges({ place, spec }: { place: Place; spec?: SpecialtyScore }) {
+export function OwnershipBadge({ ownership }: { ownership: Ownership }) {
+  return <span className={`badge own-${ownership}`}>{OWNERSHIP_LABEL[ownership]}</span>
+}
+
+export function LeaderBadge({ label = 'Đầu ngành' }: { label?: string }) {
+  return <span className="badge gold">★ {label}</span>
+}
+
+export function PlaceBadges({
+  place,
+  spec,
+  hideLeader = false,
+}: {
+  place: Place
+  spec?: SpecialtyScore
+  /** true khi tag ★ Đầu ngành đã được đặt cạnh tên bệnh viện / tag Công lập - Tư nhân. */
+  hideLeader?: boolean
+}) {
   const open = getOpenStatus(place)
   const openClass =
     open.state === 'open24'
@@ -13,13 +30,19 @@ export function PlaceBadges({ place, spec }: { place: Place; spec?: SpecialtySco
           ? 'warn'
           : ''
 
+  const isLeader = spec?.badge === 'Đầu ngành'
+  const showSpecBadge = Boolean(spec && spec.score >= 72 && !(hideLeader && isLeader))
+  // Tránh hiện trùng 2 tag "★ Tuyến cuối" khi vừa có điểm chuyên khoa vừa thuộc cấp S
+  const showTopLevelBadge = place.level === 'S' && !(showSpecBadge && spec?.badge === 'Tuyến cuối')
+
   return (
     <div className="badges">
-      {spec && spec.score >= 72 && (
-        <span className={`badge ${spec.score >= 84 ? 'tc' : 'expert'}`}>★ {spec.badge}</span>
+      {showSpecBadge && spec && (
+        <span className={`badge ${isLeader ? 'gold' : spec.score >= 84 ? 'tc' : 'expert'}`}>
+          ★ {spec.badge}
+        </span>
       )}
-      <span className={`badge own-${place.ownership}`}>{OWNERSHIP_LABEL[place.ownership]}</span>
-      {place.level === 'S' && <span className="badge tc">★ Tuyến cuối</span>}
+      {showTopLevelBadge && <span className="badge tc">★ Tuyến cuối</span>}
       {place.status ? (
         <span className={`badge ${place.status}`}>{STATUS_LABEL[place.status]}</span>
       ) : (

@@ -663,7 +663,7 @@ export function FindView() {
               key={it.place.id}
               item={it}
               rank={isSpecialtyRank ? idx + 1 : undefined}
-              query={searchOut.parsed.text || q}
+              query={searchOut.mode === 'specialty' ? searchOut.parsed.text : searchOut.parsed.text || q}
             />
           ))}
         </div>
