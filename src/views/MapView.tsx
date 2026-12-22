@@ -5,6 +5,7 @@ import {
   type GeoJSONSource,
   type MapGeoJSONFeature,
   type MapMouseEvent,
+  type StyleSpecification,
 } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -16,15 +17,35 @@ import { addressLine, directionsUrl, fmtKm } from '../lib/labels'
 import { loadWardRings, originFromPoint } from '../lib/location'
 import { useApp } from '../store'
 
-const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty'
-const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark'
+const VECTOR_LIGHT = 'https://tiles.openfreemap.org/styles/liberty'
+const VECTOR_DARK = 'https://tiles.openfreemap.org/styles/dark'
+
+function rasterFallbackStyle(dark: boolean): StyleSpecification {
+  const variant = dark ? 'dark_all' : 'rastertiles/voyager'
+  return {
+    version: 8,
+    sources: {
+      carto: {
+        type: 'raster',
+        tiles: [
+          `https://a.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
+          `https://b.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
+          `https://c.basemaps.cartocdn.com/${variant}/{z}/{x}/{y}@2x.png`,
+        ],
+        tileSize: 256,
+        attribution: '© OpenStreetMap contributors © CARTO',
+      },
+    },
+    layers: [{ id: 'carto-tiles', type: 'raster', source: 'carto', minzoom: 0, maxzoom: 20 }],
+  }
+}
 
 function colorForPlace(id: string): string {
   const p = PLACE_BY_ID[id]
   if (!p) return '#667085'
-  if (!p.inBhytList || p.level === 'S') return '#7A5AF8' // Tuyến cuối & chuyên khoa đầu ngành
-  if (p.level === 'B') return '#155EEF'
-  if (p.level === 'D') return '#12B76A'
+  if (!p.inBhytList || p.level === 'S') return '#E11D48' // Đỏ Tuyến cuối & Chuyên khoa đầu ngành
+  if (p.level === 'B') return '#155EEF' // Blue Cấp cơ bản
+  if (p.level === 'D') return '#059669' // Green Cấp ban đầu
   return '#667085'
 }
 
@@ -43,6 +64,7 @@ export function MapView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pickOriginMode, setPickOriginMode] = useState(false)
   const [mapReady, setMapReady] = useState(false)
+  const [useFallback, setUseFallback] = useState(false)
 
   const visiblePlaces = useMemo(() => {
     return PLACES.filter((p) => {
@@ -54,9 +76,13 @@ export function MapView() {
   }, [specFilter, onlyTop, onlyNew])
 
   const geojson = useMemo(() => {
+    // Sắp để Tuyến cuối vẽ lên trên cùng dễ chạm
+    const ordered = [...visiblePlaces].sort(
+      (a, b) => Number(!a.inBhytList || a.level === 'S') - Number(!b.inBhytList || b.level === 'S'),
+    )
     return {
       type: 'FeatureCollection' as const,
-      features: visiblePlaces.map((p) => {
+      features: ordered.map((p) => {
         const pt = placeMapPoint(p) as [number, number]
         const isTop = !p.inBhytList || p.level === 'S'
         return {
@@ -73,32 +99,51 @@ export function MapView() {
     }
   }, [visiblePlaces])
 
-  // Khởi tạo MapLibre GL
+  // Khởi tạo MapLibre GL kèm cơ chế tự dự phòng sang Carto Raster nếu mạng chặn Vector tiles
   useEffect(() => {
     if (!containerRef.current) return
+    let loaded = false
+    const style = useFallback
+      ? rasterFallbackStyle(theme === 'dark')
+      : theme === 'dark'
+        ? VECTOR_DARK
+        : VECTOR_LIGHT
+
     const m = new LibreMap({
       container: containerRef.current,
-      style: theme === 'dark' ? STYLE_DARK : STYLE_LIGHT,
+      style,
       center: origin ? [origin.point[1], origin.point[0]] : [106.695, 10.785],
-      zoom: origin ? 12.8 : 11,
+      zoom: origin ? 12.8 : 11.2,
       attributionControl: { compact: true },
     })
     m.addControl(new NavigationControl({ showCompass: true }), 'top-right')
     mapRef.current = m
 
-    m.on('load', () => {
-      setMapReady(true)
-    })
+    const markReady = () => {
+      if (!loaded) {
+        loaded = true
+        setMapReady(true)
+        m.resize()
+      }
+    }
+
+    m.on('load', markReady)
+    const fallbackTimer = setTimeout(() => {
+      if (!loaded && !useFallback) {
+        setUseFallback(true)
+      }
+    }, 5500)
 
     return () => {
+      clearTimeout(fallbackTimer)
       setMapReady(false)
       m.remove()
       mapRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme])
+  }, [theme, useFallback])
 
-  // Nạp lớp dữ liệu bệnh viện, vị trí của người dùng & ranh giới phường
+  // Nạp lớp dữ liệu bệnh viện
   useEffect(() => {
     const m = mapRef.current
     if (!m || !mapReady) return
@@ -138,7 +183,9 @@ export function MapView() {
     if (!m || !mapReady) return
     const onClick = async (e: MapMouseEvent) => {
       if (!pickOriginMode) return
-      const hits = m.queryRenderedFeatures(e.point, { layers: ['hospitals-circle'] })
+      const hits = m.getLayer('hospitals-circle')
+        ? m.queryRenderedFeatures(e.point, { layers: ['hospitals-circle'] })
+        : []
       if (hits.length) return
       const o = await originFromPoint([e.lngLat.lat, e.lngLat.lng], 'Điểm chọn trên bản đồ', false)
       setOrigin(o)
@@ -172,12 +219,22 @@ export function MapView() {
     if (!m.getSource('user-origin')) {
       m.addSource('user-origin', { type: 'geojson', data: originData })
       m.addLayer({
+        id: 'user-origin-halo',
+        type: 'circle',
+        source: 'user-origin',
+        paint: {
+          'circle-radius': 16,
+          'circle-color': '#F59E0B',
+          'circle-opacity': 0.25,
+        },
+      })
+      m.addLayer({
         id: 'user-origin-dot',
         type: 'circle',
         source: 'user-origin',
         paint: {
           'circle-radius': 9,
-          'circle-color': '#F04438',
+          'circle-color': '#F59E0B',
           'circle-stroke-width': 3,
           'circle-stroke-color': '#ffffff',
         },
@@ -187,11 +244,12 @@ export function MapView() {
     }
 
     if (origin) {
-      m.flyTo({ center: [origin.point[1], origin.point[0]], zoom: Math.max(m.getZoom(), 12.6) })
+      m.flyTo({ center: [origin.point[1], origin.point[0]], zoom: Math.max(m.getZoom(), 12.8) })
       if (origin.wardId >= 0) {
         loadWardRings().then((rings) => {
           const poly = rings[origin.wardId]
-          if (!poly || !mapRef.current) return
+          const cur = mapRef.current
+          if (!poly || !cur) return
           const wardGeo = {
             type: 'FeatureCollection' as const,
             features: poly.map((ring) => ({
@@ -203,28 +261,29 @@ export function MapView() {
               properties: {},
             })),
           }
-          if (!m.getSource('ward-poly')) {
-            m.addSource('ward-poly', { type: 'geojson', data: wardGeo })
-            m.addLayer(
+          if (!cur.getSource('ward-poly')) {
+            cur.addSource('ward-poly', { type: 'geojson', data: wardGeo })
+            const before = cur.getLayer('hospitals-circle') ? 'hospitals-circle' : undefined
+            cur.addLayer(
               {
                 id: 'ward-poly-fill',
                 type: 'fill',
                 source: 'ward-poly',
-                paint: { 'fill-color': '#155EEF', 'fill-opacity': 0.07 },
+                paint: { 'fill-color': '#155EEF', 'fill-opacity': 0.08 },
               },
-              'hospitals-circle',
+              before,
             )
-            m.addLayer(
+            cur.addLayer(
               {
                 id: 'ward-poly-line',
                 type: 'line',
                 source: 'ward-poly',
                 paint: { 'line-color': '#155EEF', 'line-width': 2 },
               },
-              'hospitals-circle',
+              before,
             )
           } else {
-            ;(m.getSource('ward-poly') as GeoJSONSource).setData(wardGeo)
+            ;(cur.getSource('ward-poly') as GeoJSONSource).setData(wardGeo)
           }
         })
       }
@@ -263,10 +322,11 @@ export function MapView() {
           </p>
         </div>
         <div className="row">
-          <button className="btn s" onClick={useGps}>
+          <button type="button" className="btn s" onClick={useGps}>
             <LocateFixed /> GPS của tôi
           </button>
           <button
+            type="button"
             className={`btn s${pickOriginMode ? ' on' : ''}`}
             onClick={() => setPickOriginMode((v) => !v)}
           >
@@ -277,13 +337,21 @@ export function MapView() {
 
       {/* Bộ lọc nhanh trên bản đồ */}
       <div className="chip-scroll">
-        <button className={`chip${!specFilter && !onlyTop && !onlyNew ? ' on' : ''}`} onClick={() => { setSpecFilter(''); setOnlyTop(false); setOnlyNew(false) }}>
+        <button
+          type="button"
+          className={`chip${!specFilter && !onlyTop && !onlyNew ? ' on' : ''}`}
+          onClick={() => {
+            setSpecFilter('')
+            setOnlyTop(false)
+            setOnlyNew(false)
+          }}
+        >
           Tất cả
         </button>
-        <button className={`chip${onlyTop ? ' on' : ''}`} onClick={() => setOnlyTop((v) => !v)}>
+        <button type="button" className={`chip${onlyTop ? ' on' : ''}`} onClick={() => setOnlyTop((v) => !v)}>
           ★ Tuyến cuối & Chuyên khoa
         </button>
-        <button className={`chip${onlyNew ? ' on' : ''}`} onClick={() => setOnlyNew((v) => !v)}>
+        <button type="button" className={`chip${onlyNew ? ' on' : ''}`} onClick={() => setOnlyNew((v) => !v)}>
           Nhận đăng ký mới
         </button>
         {POPULAR_SPECIALTIES.slice(0, 8).map((id) => {
@@ -291,6 +359,7 @@ export function MapView() {
           return (
             <button
               key={id}
+              type="button"
               className={`chip${specFilter === id ? ' on' : ''}`}
               onClick={() => setSpecFilter((cur) => (cur === id ? '' : id))}
             >
@@ -315,7 +384,7 @@ export function MapView() {
               <PlaceBadges place={selected} spec={specFilter ? selected.specialties[specFilter] : undefined} />
             </div>
             <div className="row">
-              <button className="btn s p" onClick={() => openDetail(selected.id)}>
+              <button type="button" className="btn s p" onClick={() => openDetail(selected.id)}>
                 Xem chi tiết
               </button>
               <a
@@ -326,7 +395,7 @@ export function MapView() {
               >
                 <Navigation /> Chỉ đường
               </a>
-              <button className="btn s ghost" onClick={() => setSelectedId(null)}>
+              <button type="button" className="btn s ghost" onClick={() => setSelectedId(null)}>
                 Đóng
               </button>
             </div>
@@ -336,16 +405,16 @@ export function MapView() {
 
       <div className="legend">
         <span>
-          <i style={{ background: '#7A5AF8' }} /> Tuyến cuối & Chuyên khoa đầu ngành
+          <i style={{ background: '#E11D48' }} /> Tuyến cuối & Chuyên khoa đầu ngành
         </span>
         <span>
           <i style={{ background: '#155EEF' }} /> Cấp cơ bản
         </span>
         <span>
-          <i style={{ background: '#12B76A' }} /> Cấp ban đầu
+          <i style={{ background: '#059669' }} /> Cấp ban đầu
         </span>
         <span>
-          <i style={{ background: '#F04438' }} /> Vị trí của bạn
+          <i style={{ background: '#F59E0B' }} /> Vị trí của bạn
         </span>
       </div>
     </section>

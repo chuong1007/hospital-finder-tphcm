@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 
 export type ViewId = 'home' | 'find' | 'map' | 'advisor' | 'saved' | 'cost' | 'design'
 
@@ -24,7 +24,8 @@ const snapshot = () => location.hash
 
 export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, snapshot, () => '')
-  return parse(hash)
+  // Memoize theo chuỗi hash để không tạo lại đối tượng URLSearchParams mỗi lần render
+  return useMemo(() => parse(hash), [hash])
 }
 
 export function href(view: ViewId, params?: Record<string, string>): string {

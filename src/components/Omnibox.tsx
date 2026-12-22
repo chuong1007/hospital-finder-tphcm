@@ -252,7 +252,7 @@ export function Omnibox() {
                           </span>
                           {it.sub && <span className="s">{it.sub}</span>}
                         </span>
-                        {it.badge && <span className="badge expert">{it.badge}</span>}
+                        {it.badge && <span className="badge tc">{it.badge}</span>}
                       </button>
                     )
                   })}

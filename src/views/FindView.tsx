@@ -1,4 +1,4 @@
-import { Download, LocateFixed, MapPin, Share2, SlidersHorizontal, Table, LayoutList, X } from 'lucide-react'
+import { Download, LayoutList, LocateFixed, MapPin, Share2, SlidersHorizontal, Table, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { PlaceCard } from '../components/PlaceCard'
 import { PLACES, placePoint, wardName, WARDS } from '../data/places'
@@ -26,33 +26,46 @@ export function FindView() {
   const showToast = useApp((s) => s.showToast)
 
   const q = params.get('q') ?? ''
+  const urlWard = params.get('ward') ?? ''
+  const urlLevel = (params.get('level') as Level) ?? ''
+  const urlStatus = (params.get('status') as RegStatus) ?? ''
+  const urlBhyt = params.get('bhyt') === '1'
 
   const [addrInput, setAddrInput] = useState('')
   const [locStatus, setLocStatus] = useState('')
   const [locBusy, setLocBusy] = useState(false)
   const [advOpen, setAdvOpen] = useState(false)
 
-  const [wardFilter, setWardFilter] = useState(params.get('ward') ?? '')
-  const [levelFilter, setLevelFilter] = useState<Level | ''>((params.get('level') as Level) ?? '')
-  const [statusFilter, setStatusFilter] = useState<RegStatus | ''>((params.get('status') as RegStatus) ?? '')
+  const [wardFilter, setWardFilter] = useState(urlWard)
+  const [levelFilter, setLevelFilter] = useState<Level | ''>(urlLevel)
+  const [statusFilter, setStatusFilter] = useState<RegStatus | ''>(urlStatus)
   const [ownerFilter, setOwnerFilter] = useState<Ownership | ''>('')
   const [typeFilter, setTypeFilter] = useState<FacilityType | ''>('')
   const [ageFilter, setAgeFilter] = useState<string>('')
   const [openNow, setOpenNow] = useState(false)
   const [onlyEr, setOnlyEr] = useState(false)
   const [onlySun, setOnlySun] = useState(false)
-  const [onlyBhyt, setOnlyBhyt] = useState(params.get('bhyt') === '1')
+  const [onlyBhyt, setOnlyBhyt] = useState(urlBhyt)
   const [sort, setSort] = useState<SortMode>('expert')
   const [tableMode, setTableMode] = useState(false)
   const [page, setPage] = useState(1)
 
+  // Chỉ đồng bộ từ URL khi chuỗi tham số URL thực sự đổi (không reset page khi bấm Xem thêm!)
   useEffect(() => {
-    setWardFilter(params.get('ward') ?? '')
-    setLevelFilter((params.get('level') as Level) ?? '')
-    setStatusFilter((params.get('status') as RegStatus) ?? '')
-    setOnlyBhyt(params.get('bhyt') === '1')
+    setWardFilter(urlWard)
+    setLevelFilter(urlLevel)
+    setStatusFilter(urlStatus)
+    setOnlyBhyt(urlBhyt)
     setPage(1)
-  }, [params])
+  }, [q, urlWard, urlLevel, urlStatus, urlBhyt])
+
+  const activeAdvCount =
+    (wardFilter !== '' ? 1 : 0) +
+    (levelFilter !== '' && levelFilter !== 'S' ? 1 : 0) +
+    (statusFilter !== '' && statusFilter !== 'new' ? 1 : 0) +
+    (typeFilter !== '' ? 1 : 0) +
+    (ageFilter !== '' ? 1 : 0) +
+    (onlyBhyt ? 1 : 0)
 
   const onAddressSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -92,7 +105,6 @@ export function FindView() {
     )
   }
 
-  // Kết quả từ bộ máy tìm kiếm + áp dụng các bộ lọc chi tiết
   const searchOut = useMemo(() => {
     const out = engine.search(q, {
       sort,
@@ -106,7 +118,6 @@ export function FindView() {
       },
     })
 
-    // Nếu người dùng chưa gõ từ khóa và chưa chọn bộ lọc trong engine, trả toàn bộ danh sách để duyệt
     let base: ResultItem[] =
       out.mode === 'empty'
         ? PLACES.map((p) => {
@@ -159,7 +170,6 @@ export function FindView() {
     onlyBhyt,
   ])
 
-  // 4 gợi ý nhanh khi đã có vị trí và không đang tìm chuyên khoa
   const quickPicks = useMemo(() => {
     if (!origin || q) return []
     const ageNum = ageFilter ? Number(ageFilter) : null
@@ -222,7 +232,6 @@ export function FindView() {
   }
 
   const exportCsv = () => {
-    // Chống CSV Formula Injection (tiền tố dấu nháy đơn cho = + - @)
     const safeCell = (v: unknown) => '"' + String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"'
     const rows = [
       ['Mã / ID', 'Tên cơ sở', 'Địa chỉ', 'Công/tư', 'Cấp', 'Đăng ký BHYT', 'Điểm chuyên môn', 'Khoảng cách (km)'],
@@ -248,11 +257,10 @@ export function FindView() {
   }
 
   const shareSearch = async () => {
-    // Không đính kèm tọa độ cá nhân của người dùng vào URL chia sẻ
     const url = window.location.href
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Tìm bệnh viện TP.HCM', url })
+        await navigator.share({ title: 'Timbenhvien – Tìm bệnh viện TP.HCM', url })
         return
       } catch {
         // fallback
@@ -287,7 +295,7 @@ export function FindView() {
       {/* Khối vị trí */}
       <div className="card stack">
         <form onSubmit={onAddressSubmit}>
-          <label htmlFor="addr-inp">Vị trí của bạn (để tính khoảng cách & thời gian đi xe máy)</label>
+          <label htmlFor="addr-inp">Vị trí của bạn</label>
           <div className="row">
             <input
               id="addr-inp"
@@ -319,7 +327,6 @@ export function FindView() {
           </div>
         )}
 
-        {/* Chip ý định & bộ lọc cuộn ngang thân thiện mobile */}
         {searchOut.parsed.chips.length > 0 && (
           <div className="chip-row">
             {searchOut.parsed.chips.map((c) => (
@@ -347,52 +354,100 @@ export function FindView() {
         )}
 
         <div className="chip-scroll" aria-label="Bộ lọc nhanh">
-          <button className={`chip${openNow ? ' on' : ''}`} onClick={() => setOpenNow((v) => !v)}>
+          <button
+            type="button"
+            className={`chip adv-chip${advOpen || activeAdvCount > 0 ? ' on' : ''}`}
+            onClick={() => setAdvOpen((v) => !v)}
+          >
+            <SlidersHorizontal size={14} /> Bộ lọc nâng cao{activeAdvCount > 0 ? ` (${activeAdvCount})` : ''}
+          </button>
+          <button
+            type="button"
+            className={`chip${openNow ? ' on' : ''}`}
+            onClick={() => {
+              setOpenNow((v) => !v)
+              setPage(1)
+            }}
+          >
             ● Đang mở cửa
           </button>
           <button
+            type="button"
             className={`chip${levelFilter === 'S' ? ' on' : ''}`}
-            onClick={() => setLevelFilter((v) => (v === 'S' ? '' : 'S'))}
+            onClick={() => {
+              setLevelFilter((v) => (v === 'S' ? '' : 'S'))
+              setPage(1)
+            }}
           >
             ★ Tuyến cuối
           </button>
           <button
+            type="button"
             className={`chip${statusFilter === 'new' ? ' on' : ''}`}
-            onClick={() => setStatusFilter((v) => (v === 'new' ? '' : 'new'))}
+            onClick={() => {
+              setStatusFilter((v) => (v === 'new' ? '' : 'new'))
+              setPage(1)
+            }}
           >
             Nhận đăng ký mới
           </button>
           <button
+            type="button"
             className={`chip${ownerFilter === 'P' ? ' on' : ''}`}
-            onClick={() => setOwnerFilter((v) => (v === 'P' ? '' : 'P'))}
+            onClick={() => {
+              setOwnerFilter((v) => (v === 'P' ? '' : 'P'))
+              setPage(1)
+            }}
           >
             Công lập
           </button>
           <button
+            type="button"
             className={`chip${ownerFilter === 'T' ? ' on' : ''}`}
-            onClick={() => setOwnerFilter((v) => (v === 'T' ? '' : 'T'))}
+            onClick={() => {
+              setOwnerFilter((v) => (v === 'T' ? '' : 'T'))
+              setPage(1)
+            }}
           >
             Tư nhân
           </button>
-          <button className={`chip${onlyEr ? ' on' : ''}`} onClick={() => setOnlyEr((v) => !v)}>
+          <button
+            type="button"
+            className={`chip${onlyEr ? ' on' : ''}`}
+            onClick={() => {
+              setOnlyEr((v) => !v)
+              setPage(1)
+            }}
+          >
             Trực 24/24
           </button>
-          <button className={`chip${onlySun ? ' on' : ''}`} onClick={() => setOnlySun((v) => !v)}>
+          <button
+            type="button"
+            className={`chip${onlySun ? ' on' : ''}`}
+            onClick={() => {
+              setOnlySun((v) => !v)
+              setPage(1)
+            }}
+          >
             Khám Chủ nhật
           </button>
-          <button className={`chip${advOpen ? ' on' : ''}`} onClick={() => setAdvOpen((v) => !v)}>
-            <SlidersHorizontal size={14} /> Bộ lọc nâng cao
-          </button>
-          <button className="chip" onClick={resetAll}>
+          <button type="button" className="chip" onClick={resetAll}>
             Đặt lại
           </button>
         </div>
 
         {advOpen && (
-          <div className="grid2" style={{ paddingTop: 8, borderTop: '1px solid var(--line2)' }}>
+          <div className="grid2" style={{ paddingTop: 12, borderTop: '1px solid var(--line2)' }}>
             <div>
               <label htmlFor="f-ward">Phường / xã</label>
-              <select id="f-ward" value={wardFilter} onChange={(e) => setWardFilter(e.target.value)}>
+              <select
+                id="f-ward"
+                value={wardFilter}
+                onChange={(e) => {
+                  setWardFilter(e.target.value)
+                  setPage(1)
+                }}
+              >
                 <option value="">Tất cả phường / xã</option>
                 {wardOptions.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -403,7 +458,14 @@ export function FindView() {
             </div>
             <div>
               <label htmlFor="f-level">Cấp chuyên môn BHYT</label>
-              <select id="f-level" value={levelFilter} onChange={(e) => setLevelFilter(e.target.value as Level | '')}>
+              <select
+                id="f-level"
+                value={levelFilter}
+                onChange={(e) => {
+                  setLevelFilter(e.target.value as Level | '')
+                  setPage(1)
+                }}
+              >
                 <option value="">Tất cả cấp</option>
                 <option value="S">Chuyên sâu (Tuyến cuối)</option>
                 <option value="B">Cơ bản</option>
@@ -416,7 +478,10 @@ export function FindView() {
               <select
                 id="f-status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as RegStatus | '')}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as RegStatus | '')
+                  setPage(1)
+                }}
               >
                 <option value="">Tất cả (gồm cả BV chuyển tuyến)</option>
                 <option value="new">Nhận đăng ký mới</option>
@@ -429,7 +494,10 @@ export function FindView() {
               <select
                 id="f-type"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as FacilityType | '')}
+                onChange={(e) => {
+                  setTypeFilter(e.target.value as FacilityType | '')
+                  setPage(1)
+                }}
               >
                 <option value="">Tất cả loại</option>
                 <option value="bv">Bệnh viện</option>
@@ -441,7 +509,14 @@ export function FindView() {
             </div>
             <div>
               <label htmlFor="f-age">Độ tuổi người đăng ký</label>
-              <select id="f-age" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value)}>
+              <select
+                id="f-age"
+                value={ageFilter}
+                onChange={(e) => {
+                  setAgeFilter(e.target.value)
+                  setPage(1)
+                }}
+              >
                 <option value="">Không lọc theo tuổi</option>
                 <option value="3">Trẻ dưới 6 tuổi</option>
                 <option value="10">Học sinh 6–14 tuổi</option>
@@ -451,7 +526,14 @@ export function FindView() {
             </div>
             <div style={{ display: 'flex', alignItems: 'flex-end' }}>
               <label className="check">
-                <input type="checkbox" checked={onlyBhyt} onChange={(e) => setOnlyBhyt(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={onlyBhyt}
+                  onChange={(e) => {
+                    setOnlyBhyt(e.target.checked)
+                    setPage(1)
+                  }}
+                />
                 Chỉ hiện cơ sở nhận đăng ký KCB ban đầu (419 nơi)
               </label>
             </div>
@@ -459,7 +541,6 @@ export function FindView() {
         )}
       </div>
 
-      {/* Gợi ý thông minh khi đã có vị trí */}
       {quickPicks.length > 0 && (
         <div>
           <h2>Gợi ý nhanh quanh vị trí của bạn</h2>
@@ -489,7 +570,6 @@ export function FindView() {
         </div>
       )}
 
-      {/* Thanh điều khiển kết quả */}
       <div className="row between">
         <div className="row">
           <h2 style={{ margin: 0 }}>Kết quả</h2>
@@ -500,7 +580,10 @@ export function FindView() {
             aria-label="Sắp xếp kết quả"
             style={{ width: 'auto', minHeight: 36, fontSize: 13 }}
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortMode)}
+            onChange={(e) => {
+              setSort(e.target.value as SortMode)
+              setPage(1)
+            }}
           >
             <option value="expert">
               {searchOut.mode === 'specialty' ? 'Chuyên môn cao → thấp' : 'Độ phù hợp / Tuyến'}
@@ -508,19 +591,18 @@ export function FindView() {
             <option value="near">Gần tôi nhất</option>
             <option value="name">Tên A – Z</option>
           </select>
-          <button className="btn s" onClick={() => setTableMode((v) => !v)}>
+          <button type="button" className="btn s" onClick={() => setTableMode((v) => !v)}>
             {tableMode ? <LayoutList /> : <Table />} {tableMode ? 'Dạng thẻ' : 'Dạng bảng'}
           </button>
-          <button className="btn s" onClick={exportCsv}>
+          <button type="button" className="btn s" onClick={exportCsv}>
             <Download /> CSV
           </button>
-          <button className="btn s" onClick={shareSearch}>
+          <button type="button" className="btn s" onClick={shareSearch}>
             <Share2 /> Chia sẻ
           </button>
         </div>
       </div>
 
-      {/* Danh sách hoặc bảng */}
       {shown.length === 0 ? (
         <div className="card empty">
           Không có cơ sở nào khớp điều kiện hiện tại. Hãy thử xóa bớt bộ lọc hoặc gõ tên chuyên khoa khác.
@@ -589,23 +671,27 @@ export function FindView() {
 
       {searchOut.items.length > shown.length && (
         <div className="empty" style={{ padding: 12 }}>
-          <button className="btn" onClick={() => setPage((p) => p + 1)}>
-            Xem thêm ({searchOut.items.length - shown.length} cơ sở còn lại)
+          <button
+            type="button"
+            className="btn p"
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Xem thêm 20 cơ sở ({searchOut.items.length - shown.length} cơ sở còn lại)
           </button>
         </div>
       )}
 
-      {/* Khay so sánh dính dưới màn hình */}
       {compare.length > 0 && (
         <div className="card tray">
           <span>
             Đang chọn <b>{compare.length}/3</b> cơ sở để so sánh
           </span>
           <div className="row">
-            <button className="btn s" onClick={clearCompare}>
+            <button type="button" className="btn s" onClick={clearCompare}>
               Bỏ chọn
             </button>
             <button
+              type="button"
               className="btn s p"
               disabled={compare.length < 2}
               onClick={() => setCompareOpen(true)}

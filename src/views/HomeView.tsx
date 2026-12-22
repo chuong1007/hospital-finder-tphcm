@@ -21,9 +21,9 @@ function downloadIcsReminder() {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Hospital Finder TPHCM//VI',
+    'PRODID:-//Timbenhvien TPHCM//VI',
     'BEGIN:VEVENT',
-    `UID:bhyt-q${w.quarter}-${y}@hospital-finder`,
+    `UID:bhyt-q${w.quarter}-${y}@timbenhvien`,
     `DTSTART;VALUE=DATE:${dt}`,
     `SUMMARY:${summary}`,
     'DESCRIPTION:Đổi nơi đăng ký khám chữa bệnh BHYT ban đầu trên ứng dụng VssID hoặc Cổng DVC BHXH (từ ngày 01 đến 15 đầu quý).',
@@ -103,45 +103,45 @@ export function HomeView() {
         </div>
       </div>
 
-      {/* Lối tắt Trợ lý BHYT & Cấp cứu 115 */}
+      {/* Lối tắt Trợ lý BHYT (nền xanh chữ trắng) & Đợt đổi KCB (blur pastel viền blue mỏng) */}
       <div className="grid2">
-        <div className="card" style={{ borderColor: 'var(--brand-b)', background: 'var(--brand-s)' }}>
+        <div className="card hero-blue">
           <h2 style={{ marginBottom: 6 }}>
             <Sparkles size={18} style={{ verticalAlign: 'text-bottom' }} /> Trợ lý chọn nơi đăng ký BHYT
           </h2>
-          <p className="meta" style={{ color: 'var(--text)' }}>
+          <p style={{ fontSize: 13.5, lineHeight: 1.55 }}>
             Trả lời 4 câu ngắn về vị trí, độ tuổi và ưu tiên để nhận 5 cơ sở đăng ký KCB phù hợp nhất kèm lý do rõ ràng.
           </p>
-          <div className="row" style={{ marginTop: 12 }}>
-            <button className="btn p" onClick={() => navigate('advisor')}>
+          <div className="row" style={{ marginTop: 14 }}>
+            <button className="btn hero-white" onClick={() => navigate('advisor')}>
               Bắt đầu tư vấn 4 bước
             </button>
-            <button className="btn" onClick={() => navigate('map')}>
+            <button className="btn hero-glass" onClick={() => navigate('map')}>
               <Compass /> Mở bản đồ
             </button>
           </div>
         </div>
 
-        <div className="card">
+        <div className="card pastel-blur">
           <div className="row between">
             <h2 style={{ marginBottom: 6 }}>
               {win.open ? '🟢 Đang mở đợt đổi nơi KCB' : '🗓 Đợt đổi nơi KCB tiếp theo'}
             </h2>
-            <span className="badge lv">Quý {win.quarter}</span>
+            <span className="badge lv-solid">Quý {win.quarter}</span>
           </div>
-          <p className="meta" style={{ color: 'var(--text)' }}>
+          <p className="meta" style={{ color: 'var(--text)', lineHeight: 1.55 }}>
             {win.open
               ? `Còn ${win.days} ngày (hạn hết ${fmtDate(win.to)}).`
               : `Còn ${win.days} ngày nữa mở đợt: từ ${fmtDate(win.from)} đến hết ${fmtDate(win.to)}.`}{' '}
             Theo quy định BHYT, người tham gia được đổi nơi KCB trong 15 ngày đầu mỗi quý.
           </p>
-          <div className="row" style={{ marginTop: 12 }}>
+          <div className="row" style={{ marginTop: 14 }}>
             <button className="btn s" onClick={downloadIcsReminder}>
               <CalendarPlus /> Thêm lịch nhắc (.ics)
             </button>
             <button
               className="btn s"
-              style={{ borderColor: '#FDA29B', color: '#B42318' }}
+              style={{ borderColor: '#FDA4AF', color: '#E11D48', background: 'var(--card)' }}
               onClick={() => setEmergencyOpen(true)}
             >
               <PhoneCall /> Cấp cứu 115 / 24h
@@ -150,27 +150,27 @@ export function HomeView() {
         </div>
       </div>
 
-      {/* Thống kê tổng quan */}
+      {/* 4 ô thống kê: mỗi số 1 màu, hover đổi sang màu pastel tương ứng */}
       <div className="grid4">
-        <button className="card link stat" onClick={() => navigate('find', { bhyt: '1' })}>
+        <button className="card link stat stat-blue" onClick={() => navigate('find', { bhyt: '1' })}>
           <span>Cơ sở KCB ban đầu</span>
           <b>{totalBhyt}</b>
         </button>
-        <button className="card link stat" onClick={() => navigate('find', { status: 'new' })}>
+        <button className="card link stat stat-green" onClick={() => navigate('find', { status: 'new' })}>
           <span>Nhận đăng ký mới</span>
-          <b style={{ color: 'var(--ok-t)' }}>{countNew}</b>
+          <b>{countNew}</b>
         </button>
-        <button className="card link stat" onClick={() => navigate('find', { status: 'renew' })}>
+        <button className="card link stat stat-amber" onClick={() => navigate('find', { status: 'renew' })}>
           <span>Chỉ gia hạn thẻ cũ</span>
           <b>{countRenew}</b>
         </button>
-        <button className="card link stat" onClick={() => navigate('find', { q: 'tuyến cuối' })}>
+        <button className="card link stat stat-red" onClick={() => navigate('find', { q: 'tuyến cuối' })}>
           <span>Tuyến cuối & chuyên khoa</span>
-          <b style={{ color: 'var(--top)' }}>{countSpecialtyDir}</b>
+          <b>{countSpecialtyDir}</b>
         </button>
       </div>
 
-      {/* Tuyến cuối cấp chuyên sâu */}
+      {/* Tuyến cuối cấp chuyên sâu (card tone blue đồng bộ) */}
       <div className="card is-top">
         <div className="row between">
           <h2 style={{ margin: 0 }}>★ Bệnh viện tuyến cuối nhận BHYT ban đầu (cấp chuyên sâu)</h2>
@@ -183,6 +183,7 @@ export function HomeView() {
             <button key={p.id} type="button" onClick={() => openDetail(p.id)}>
               <b>{p.name}</b>
               <div className="row">
+                <span className="badge tc">★ Tuyến cuối</span>
                 {p.status && <span className={`badge ${p.status}`}>{STATUS_LABEL[p.status]}</span>}
                 {dist !== undefined && <span className="meta">{fmtKm(dist)}</span>}
               </div>

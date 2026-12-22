@@ -5,7 +5,6 @@ import {
   LayoutGrid,
   Map as MapIcon,
   Moon,
-  Palette,
   PhoneCall,
   Search,
   Sparkles,
@@ -36,7 +35,6 @@ const SIDE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'advisor', label: 'Trợ lý chọn nơi KCB', icon: Sparkles },
   { id: 'cost', label: 'Chi phí BHYT', icon: Calculator },
   { id: 'saved', label: 'Đã lưu', icon: Bookmark },
-  { id: 'design', label: 'Design System', icon: Palette },
 ]
 
 const MOBILE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
@@ -46,6 +44,8 @@ const MOBILE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'saved', label: 'Đã lưu', icon: Bookmark },
   { id: 'cost', label: 'Chi phí', icon: Calculator },
 ]
+
+const IS_STALE_2027 = new Date() >= new Date(2027, 0, 1)
 
 export function App() {
   const { view } = useRoute()
@@ -63,14 +63,12 @@ export function App() {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
-  const stale = new Date() >= new Date(2027, 0, 1)
-
   return (
     <div className="app">
       {/* Thanh bên cho màn hình lớn */}
       <aside className="side">
         <a href={href('home')} className="logo">
-          <i>+</i> Hospital Finder
+          <i>+</i> Timbenhvien
         </a>
         {SIDE_ITEMS.map(({ id, label, icon: Icon }) => (
           <a key={id} href={href(id)} className={`nav${view === id ? ' on' : ''}`}>
@@ -129,7 +127,7 @@ export function App() {
         </header>
 
         <main>
-          {stale && (
+          {IS_STALE_2027 && (
             <div className="alert" style={{ marginBottom: 16 }}>
               Dữ liệu KCB ban đầu hiện là danh sách Quý IV/2026 và có thể đã được cập nhật ở quý mới. Hãy đối chiếu thêm
               thông báo mới nhất của BHXH TP.HCM trước khi đổi nơi đăng ký.
@@ -160,7 +158,6 @@ export function App() {
               ⚠️ Thông tin xếp hạng chuyên khoa và ước tính chi phí chỉ mang tính tham khảo, không thay thế tư vấn y tế.
               Khẩn cấp gọi <b>115</b>.
             </span>
-            <a href={href('design')}>Design System</a>
           </footer>
         </main>
       </div>

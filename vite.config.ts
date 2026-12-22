@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'data/ward-rings.json'],
       manifest: {
-        name: 'Hospital Finder TP.HCM',
-        short_name: 'Tìm Bệnh Viện',
+        name: 'Timbenhvien – Tìm bệnh viện TP.HCM',
+        short_name: 'Timbenhvien',
         description: 'Tra cứu bệnh viện BHYT & xếp hạng chuyên khoa TP.HCM',
         theme_color: '#155EEF',
         background_color: '#FCFCFD',
@@ -28,7 +28,6 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,json}'],
-        // Không cache các endpoint API chứa vị trí người dùng
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),
