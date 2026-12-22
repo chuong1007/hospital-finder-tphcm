@@ -220,9 +220,6 @@ export function Omnibox() {
                     )
                   })}
                 </div>
-                <p className="meta" style={{ padding: '12px 10px 0' }}>
-                  Gợi ý: gõ <b>“ung thư”</b>, <b>“79-048”</b>, <b>“tuyến cuối”</b>, <b>“răng công lập”</b>…
-                </p>
               </>
             ) : flat.length === 0 ? (
               <div className="empty">

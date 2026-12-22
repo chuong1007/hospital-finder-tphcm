@@ -39,7 +39,7 @@ export function PlaceBadges({
         ? 'new'
         : open.state === 'closing'
           ? 'warn'
-          : ''
+          : 'muted'
 
   const isLeader = spec?.badge === 'Đầu ngành'
   const isFit = spec?.badge === 'Phù hợp'
@@ -50,11 +50,23 @@ export function PlaceBadges({
   return (
     <div className="badges">
       {showSpecBadge && spec && (
-        <span
-          className={`badge ${isLeader ? 'gold' : isFit ? 'new' : spec.score >= 84 ? 'tc' : 'expert'}`}
-          style={isFit ? { fontWeight: 600 } : undefined}
-        >
-          {isFit ? '✓' : '★'} {spec.badge}
+        <span className={`badge ${isLeader ? 'gold' : isFit ? 'fit' : spec.score >= 84 ? 'tc' : 'expert'}`}>
+          {isFit ? (
+            <span className="fit-check" aria-hidden>
+              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M2.5 6.2 4.8 8.5 9.5 3.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          ) : (
+            '★'
+          )}{' '}
+          {spec.badge}
         </span>
       )}
       {showTopLevelBadge && <span className="badge tc">★ Tuyến cuối</span>}
@@ -65,7 +77,7 @@ export function PlaceBadges({
       )}
       {!hideLevel && place.level && <LevelBadge level={place.level} />}
       <span className={`badge ${openClass}`}>● {open.label}</span>
-      {!!place.bhyt?.minAge && <span className="badge">Không nhận dưới {place.bhyt.minAge} tuổi</span>}
+      {!!place.bhyt?.minAge && <span className="badge muted">Không nhận dưới {place.bhyt.minAge} tuổi</span>}
       {!!place.bhyt?.conditions.length && <span className="badge renew">Có điều kiện</span>}
     </div>
   )

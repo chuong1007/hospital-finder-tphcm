@@ -1,6 +1,7 @@
 import facilitiesJson from './facilities.json'
 import wardsJson from './wards.json'
 import { DIRECTORY } from './directory'
+import { KNOWN_COORDS } from './coords'
 import { norm } from '../lib/text'
 import type { BhytFacility, Place, SpecialtyScore, Ward } from '../lib/types'
 
@@ -28,6 +29,41 @@ const NAME_HINTS: [RegExp, string, string][] = [
   [/huyet hoc|truyen mau/, 'huyet-hoc', 'Cơ sở huyết học (suy ra từ tên).'],
 ]
 
+/** Chuyên khoa phổ biến thường có tại hầu hết bệnh viện đa khoa (điểm xếp dưới các BV đầu ngành/biên tập). */
+const GENERAL_BV_SPECS = [
+  'da-lieu',
+  'rang-ham-mat',
+  'tai-mui-hong',
+  'mat',
+  'tieu-hoa',
+  'tim-mach',
+  'ho-hap',
+  'than-kinh',
+  'xuong-khop',
+  'noi-tiet',
+  'than-tiet-nieu',
+  'san-phu',
+  'nhi',
+  'lao-khoa',
+]
+
+/** Chuyên khoa ngoại trú cơ bản thường có ở phòng khám đa khoa / TTYT. */
+const GENERAL_PK_SPECS = [
+  'da-lieu',
+  'rang-ham-mat',
+  'tai-mui-hong',
+  'mat',
+  'tieu-hoa',
+  'ho-hap',
+  'xuong-khop',
+  'noi-tiet',
+  'nhi',
+]
+
+/** Cơ sở chuyên khoa đặc thù (không tự suy thêm các khoa đa khoa khác). */
+const PURE_SPECIALTY_RE =
+  /y hoc co truyen|y duoc hoc dan toc|dong y|nhi dong|tu du|phu san|tam than|phuc hoi chuc nang|\bphcn\b|ung buou|rang ham mat|\|mắt\||da lieu|tai mui hong|huyet hoc|truyen mau|nhiet doi|chan thuong|chinh hinh/
+
 const wardById = (id: number) => WARDS[id]
 
 function derivedSpecialties(f: BhytFacility): Record<string, SpecialtyScore> {
@@ -53,10 +89,44 @@ function derivedSpecialties(f: BhytFacility): Record<string, SpecialtyScore> {
       why: f.type === 'bv' ? 'Bệnh viện đa khoa.' : 'Phòng khám đa khoa.',
     }
   }
+
+  // Bổ sung các chuyên khoa phổ biến cho bệnh viện đa khoa & phòng khám đa khoa
+  // (điểm 38–60: luôn xếp SAU các bệnh viện đầu ngành & tuyến cuối trong directory.ts).
+  const isPureSpecialty = PURE_SPECIALTY_RE.test(folded) || PURE_SPECIALTY_RE.test(raw)
+  const looksGeneral =
+    !isPureSpecialty && (f.type === 'bv' || f.type === 'pk' || f.type === 'ttyt')
+
+  if (looksGeneral) {
+    if (f.type === 'bv') {
+      const score = f.level === 'S' ? 60 : f.level === 'B' ? 50 : 44
+      const why =
+        f.level === 'S'
+          ? 'Bệnh viện đa khoa tuyến cuối, thường có phòng khám/khoa chuyên môn (nên xác nhận trước khi đến).'
+          : 'Bệnh viện đa khoa, có tiếp nhận khám chuyên khoa phổ biến (nên liên hệ xác nhận lịch khoa).'
+      for (const sid of GENERAL_BV_SPECS) {
+        if (!out[sid]) out[sid] = { score, badge: 'Có khoa', why }
+      }
+      // Một số BV đa khoa hạng S/B có khoa điều trị/tầm soát ung bướu cơ bản
+      if (f.level === 'S' && !out['ung-thu']) {
+        out['ung-thu'] = {
+          score: 58,
+          badge: 'Có khoa',
+          why: 'Bệnh viện đa khoa tuyến cuối, có thể hỗ trợ tầm soát/điều trị cơ bản hoặc chuyển tuyến.',
+        }
+      }
+    } else {
+      const score = f.type === 'ttyt' ? 40 : 38
+      const why =
+        f.type === 'ttyt'
+          ? 'Trung tâm y tế đa khoa, khám ngoại trú cơ bản (liên hệ xác nhận chuyên khoa).'
+          : 'Phòng khám đa khoa, khám ngoại trú cơ bản (liên hệ xác nhận chuyên khoa).'
+      for (const sid of GENERAL_PK_SPECS) {
+        if (!out[sid]) out[sid] = { score, badge: 'Có khoa', why }
+      }
+    }
+  }
   return out
 }
-
-import { KNOWN_COORDS } from './coords'
 
 function buildPlaces(): Place[] {
   const dirByCode = new Map(DIRECTORY.filter((d) => d.bhytCode).map((d) => [d.bhytCode as string, d]))
@@ -73,7 +143,7 @@ function buildPlaces(): Place[] {
       level: f.level,
       status: f.status,
       bhyt: f,
-      // Điểm biên tập (nếu có) ghi đè điểm suy ra từ tên.
+      // Điểm biên tập (nếu có) ghi đè điểm suy ra từ tên / loại hình đa khoa.
       specialties: { ...derivedSpecialties(f), ...(dir?.specialties ?? {}) },
       inBhytList: true,
       coords: known?.coords,
