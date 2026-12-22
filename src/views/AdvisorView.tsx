@@ -127,7 +127,7 @@ export function AdvisorView() {
     <section className="stack" style={{ gap: 16 }}>
       <div>
         <h1>
-          <Sparkles size={24} style={{ verticalAlign: 'text-bottom' }} /> Trợ lý chọn nơi đăng ký KCB BHYT
+          <Sparkles size={24} style={{ verticalAlign: 'text-bottom' }} /> Gợi ý chọn nơi KCB BHYT
         </h1>
         <p className="sub" style={{ marginBottom: 0 }}>
           Điền 4 thông tin dưới đây để hệ thống chấm điểm minh bạch các cơ sở nhận đăng ký BHYT phù hợp nhất với bạn.

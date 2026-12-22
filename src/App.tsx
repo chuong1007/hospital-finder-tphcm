@@ -31,7 +31,7 @@ const LazyMapView = lazy(() => import('./views/MapView').then((m) => ({ default:
 const SIDE_ITEMS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'home', label: 'Tổng quan', icon: LayoutGrid },
   { id: 'find', label: 'Tìm bệnh viện', icon: Search },
-  { id: 'advisor', label: 'Trợ lý chọn nơi KCB', icon: Sparkles },
+  { id: 'advisor', label: 'Gợi ý chọn nơi KCB', icon: Sparkles },
   { id: 'cost', label: 'Chi phí BHYT', icon: Calculator },
   { id: 'saved', label: 'Đã lưu', icon: Bookmark },
 ]

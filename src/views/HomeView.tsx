@@ -107,7 +107,7 @@ export function HomeView() {
       <div className="grid2">
         <div className="card hero-blue">
           <h2 style={{ marginBottom: 6 }}>
-            <Sparkles size={18} style={{ verticalAlign: 'text-bottom' }} /> Trợ lý chọn nơi đăng ký BHYT
+            <Sparkles size={18} style={{ verticalAlign: 'text-bottom' }} /> Gợi ý chọn nơi KCB BHYT
           </h2>
           <p style={{ fontSize: 13.5, lineHeight: 1.55 }}>
             Trả lời 4 câu ngắn về vị trí, độ tuổi và ưu tiên để nhận 5 cơ sở đăng ký KCB phù hợp nhất kèm lý do rõ ràng.
