@@ -1,5 +1,6 @@
 import { Crosshair, LocateFixed, Navigation } from 'lucide-react'
 import {
+  LngLatBounds,
   Map as LibreMap,
   NavigationControl,
   type GeoJSONSource,
@@ -18,39 +19,14 @@ import { loadWardRings, originFromPoint } from '../lib/location'
 import { useApp } from '../store'
 
 /**
- * Tile bản đồ miễn phí 100%, KHÔNG cần API key:
- * - Light: Esri World Street Map (siêu nhanh, rõ tên đường/phường TP.HCM)
- * - Dark: Esri Dark Gray Canvas + lớp nhãn đường
- * - Dự phòng: OpenStreetMap HOT (không API key)
+ * Tile bản đồ miễn phí 100%, KHÔNG cần API key, dùng dữ liệu OpenStreetMap mới (đã cập nhật phường mới sau sáp nhập):
+ * - Light chính: OpenStreetMap HOT (rõ phường mới: Nhiêu Lộc, Xuân Hòa, Cầu Kiệu, Tân Định…)
+ * - Dự phòng: OpenFreeMap Vector (Liberty / Dark — dữ liệu OSM mới nhất, không hiển thị Quận cũ của Esri)
  */
-function buildMapStyle(dark: boolean): StyleSpecification {
-  if (dark) {
-    return {
-      version: 8,
-      sources: {
-        esriDark: {
-          type: 'raster',
-          tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-          ],
-          tileSize: 256,
-          attribution: '© Esri, OpenStreetMap contributors',
-        },
-        esriDarkLabels: {
-          type: 'raster',
-          tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-          ],
-          tileSize: 256,
-        },
-      },
-      layers: [
-        { id: 'bg', type: 'background', paint: { 'background-color': '#1e293b' } },
-        { id: 'esri-dark-base', type: 'raster', source: 'esriDark', minzoom: 0, maxzoom: 19 },
-        { id: 'esri-dark-labels', type: 'raster', source: 'esriDarkLabels', minzoom: 0, maxzoom: 19 },
-      ],
-    }
-  }
+const VECTOR_LIGHT = 'https://tiles.openfreemap.org/styles/liberty'
+const VECTOR_DARK = 'https://tiles.openfreemap.org/styles/dark'
+
+function buildOsmHotStyle(): StyleSpecification {
   return {
     version: 8,
     sources: {
@@ -59,6 +35,7 @@ function buildMapStyle(dark: boolean): StyleSpecification {
         tiles: [
           'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
           'https://b.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+          'https://c.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
         ],
         tileSize: 256,
         attribution: '© OpenStreetMap contributors · HOT',
@@ -67,26 +44,6 @@ function buildMapStyle(dark: boolean): StyleSpecification {
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#f1f5f9' } },
       { id: 'osm-hot', type: 'raster', source: 'osmHot', minzoom: 0, maxzoom: 19 },
-    ],
-  }
-}
-
-function buildEsriStreetStyle(): StyleSpecification {
-  return {
-    version: 8,
-    sources: {
-      esri: {
-        type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-        ],
-        tileSize: 256,
-        attribution: '© Esri, OpenStreetMap contributors',
-      },
-    },
-    layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#f1f5f9' } },
-      { id: 'esri-street', type: 'raster', source: 'esri', minzoom: 0, maxzoom: 19 },
     ],
   }
 }
@@ -115,7 +72,7 @@ export function MapView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pickOriginMode, setPickOriginMode] = useState(false)
   const [mapReady, setMapReady] = useState(false)
-  const [useEsriAlt, setUseEsriAlt] = useState(false)
+  const [useVectorAlt, setUseVectorAlt] = useState(false)
 
   const visiblePlaces = useMemo(() => {
     return PLACES.filter((p) => {
@@ -149,31 +106,38 @@ export function MapView() {
     }
   }, [visiblePlaces])
 
-  // Khởi tạo MapLibre GL bằng tile miễn phí không API key (bỏ Carto)
+  // Khởi tạo MapLibre GL bằng dữ liệu OSM mới (không dùng Esri cũ còn nhãn Quận)
   useEffect(() => {
     if (!containerRef.current) return
     const style =
-      theme === 'dark' ? buildMapStyle(true) : useEsriAlt ? buildEsriStreetStyle() : buildMapStyle(false)
+      theme === 'dark' ? VECTOR_DARK : useVectorAlt ? VECTOR_LIGHT : buildOsmHotStyle()
 
     const m = new LibreMap({
       container: containerRef.current,
       style,
-      center: origin ? [origin.point[1], origin.point[0]] : [106.695, 10.785],
-      zoom: origin ? 13 : 11.4,
+      center: origin ? [origin.point[1], origin.point[0]] : [106.685, 10.775],
+      zoom: origin ? 12.6 : 11.8,
       attributionControl: { compact: true },
     })
     m.addControl(new NavigationControl({ showCompass: true }), 'top-right')
     mapRef.current = m
 
+    const markReady = () => {
+      if (mapRef.current === m) {
+        setMapReady(true)
+        m.resize()
+      }
+    }
+
+    // Dùng style.load thay vì load để vẽ chấm bệnh viện NGAY LẬP TỨC, không chờ từng ô tile tải xong
+    m.on('style.load', markReady)
+    m.on('load', markReady)
+
     let tileErrors = 0
-    m.on('load', () => {
-      setMapReady(true)
-      m.resize()
-    })
     m.on('error', () => {
       tileErrors++
-      if (tileErrors >= 3 && theme !== 'dark' && !useEsriAlt) {
-        setUseEsriAlt(true)
+      if (tileErrors >= 6 && theme !== 'dark' && !useVectorAlt) {
+        setUseVectorAlt(true)
       }
     })
 
@@ -183,9 +147,9 @@ export function MapView() {
       mapRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, useEsriAlt])
+  }, [theme, useVectorAlt])
 
-  // Nạp lớp dữ liệu bệnh viện
+  // Nạp lớp chấm bệnh viện & nhãn khi phóng to
   useEffect(() => {
     const m = mapRef.current
     if (!m || !mapReady) return
@@ -199,7 +163,7 @@ export function MapView() {
         paint: {
           'circle-radius': ['get', 'radius'],
           'circle-color': ['get', 'color'],
-          'circle-stroke-width': 2,
+          'circle-stroke-width': 2.5,
           'circle-stroke-color': '#ffffff',
         },
       })
@@ -217,7 +181,29 @@ export function MapView() {
     } else {
       ;(m.getSource('hospitals') as GeoJSONSource).setData(geojson)
     }
+
+    // Đảm bảo chấm bệnh viện luôn nằm trên cùng
+    if (m.getLayer('hospitals-circle')) {
+      m.moveLayer('hospitals-circle')
+    }
   }, [geojson, mapReady])
+
+  // Tự động zoom / căn khung bản đồ vào đúng các cơ sở đang lọc
+  useEffect(() => {
+    const m = mapRef.current
+    if (!m || !mapReady) return
+    if (!specFilter && !onlyTop && !onlyNew) return
+    if (!visiblePlaces.length) return
+
+    const bounds = new LngLatBounds()
+    for (const p of visiblePlaces) {
+      const pt = placeMapPoint(p)
+      if (pt) bounds.extend([pt[1], pt[0]])
+    }
+    if (!bounds.isEmpty()) {
+      m.fitBounds(bounds, { padding: 70, maxZoom: 14.5, duration: 500 })
+    }
+  }, [specFilter, onlyTop, onlyNew, visiblePlaces, mapReady])
 
   // Chế độ chạm lên bản đồ để đặt vị trí
   useEffect(() => {
@@ -285,52 +271,53 @@ export function MapView() {
       ;(m.getSource('user-origin') as GeoJSONSource).setData(originData)
     }
 
-    if (origin) {
-      m.flyTo({ center: [origin.point[1], origin.point[0]], zoom: Math.max(m.getZoom(), 12.8) })
-      if (origin.wardId >= 0) {
-        loadWardRings().then((rings) => {
-          const poly = rings[origin.wardId]
-          const cur = mapRef.current
-          if (!poly || !cur) return
-          const wardGeo = {
-            type: 'FeatureCollection' as const,
-            features: poly.map((ring) => ({
-              type: 'Feature' as const,
-              geometry: {
-                type: 'Polygon' as const,
-                coordinates: [ring.map(([lat, lon]) => [lon, lat])],
-              },
-              properties: {},
-            })),
-          }
-          if (!cur.getSource('ward-poly')) {
-            cur.addSource('ward-poly', { type: 'geojson', data: wardGeo })
-            const before = cur.getLayer('hospitals-circle') ? 'hospitals-circle' : undefined
-            cur.addLayer(
-              {
-                id: 'ward-poly-fill',
-                type: 'fill',
-                source: 'ward-poly',
-                paint: { 'fill-color': '#155EEF', 'fill-opacity': 0.08 },
-              },
-              before,
-            )
-            cur.addLayer(
-              {
-                id: 'ward-poly-line',
-                type: 'line',
-                source: 'ward-poly',
-                paint: { 'line-color': '#155EEF', 'line-width': 2 },
-              },
-              before,
-            )
-          } else {
-            ;(cur.getSource('ward-poly') as GeoJSONSource).setData(wardGeo)
-          }
-        })
-      }
+    if (origin && !specFilter && !onlyTop && !onlyNew) {
+      m.flyTo({ center: [origin.point[1], origin.point[0]], zoom: Math.max(m.getZoom(), 12.6) })
     }
-  }, [origin, mapReady])
+
+    if (origin && origin.wardId >= 0) {
+      loadWardRings().then((rings) => {
+        const poly = rings[origin.wardId]
+        const cur = mapRef.current
+        if (!poly || !cur) return
+        const wardGeo = {
+          type: 'FeatureCollection' as const,
+          features: poly.map((ring) => ({
+            type: 'Feature' as const,
+            geometry: {
+              type: 'Polygon' as const,
+              coordinates: [ring.map(([lat, lon]) => [lon, lat])],
+            },
+            properties: {},
+          })),
+        }
+        if (!cur.getSource('ward-poly')) {
+          cur.addSource('ward-poly', { type: 'geojson', data: wardGeo })
+          const before = cur.getLayer('hospitals-circle') ? 'hospitals-circle' : undefined
+          cur.addLayer(
+            {
+              id: 'ward-poly-fill',
+              type: 'fill',
+              source: 'ward-poly',
+              paint: { 'fill-color': '#155EEF', 'fill-opacity': 0.08 },
+            },
+            before,
+          )
+          cur.addLayer(
+            {
+              id: 'ward-poly-line',
+              type: 'line',
+              source: 'ward-poly',
+              paint: { 'line-color': '#155EEF', 'line-width': 2 },
+            },
+            before,
+          )
+        } else {
+          ;(cur.getSource('ward-poly') as GeoJSONSource).setData(wardGeo)
+        }
+      })
+    }
+  }, [origin, mapReady, specFilter, onlyTop, onlyNew])
 
   const useGps = () => {
     if (!navigator.geolocation) {
