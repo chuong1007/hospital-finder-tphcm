@@ -1,4 +1,4 @@
-import { getOpenStatus } from '../lib/hours'
+import { getHoursSummary, getOpenStatus } from '../lib/hours'
 import { LEVEL_LABEL, OWNERSHIP_LABEL, STATUS_LABEL } from '../lib/labels'
 import type { Level, Ownership, Place, SpecialtyScore } from '../lib/types'
 
@@ -32,6 +32,7 @@ export function PlaceBadges({
   hideLevel?: boolean
 }) {
   const open = getOpenStatus(place)
+  const hoursSummary = getHoursSummary(place)
   const openClass =
     open.state === 'open24'
       ? 'er-solid'
@@ -76,7 +77,17 @@ export function PlaceBadges({
         <span className="badge warn">Khám theo giấy chuyển tuyến</span>
       )}
       {!hideLevel && place.level && <LevelBadge level={place.level} />}
-      <span className={`badge ${openClass}`}>● {open.label}</span>
+      <span
+        className={`badge ${openClass} has-tip`}
+        tabIndex={0}
+        aria-label={`${open.label}. Khung giờ làm việc: ${hoursSummary.replace(/\n/g, '; ')}`}
+      >
+        ● {open.label}
+        <span className="badge-tip" role="tooltip">
+          <strong>Khung giờ làm việc</strong>
+          <span>{hoursSummary}</span>
+        </span>
+      </span>
       {!!place.bhyt?.minAge && <span className="badge muted">Không nhận dưới {place.bhyt.minAge} tuổi</span>}
       {!!place.bhyt?.conditions.length && <span className="badge renew">Có điều kiện</span>}
     </div>

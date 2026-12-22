@@ -69,3 +69,30 @@ export function isCurrentlyOpen(place: Place, now: Date = new Date()): boolean {
   const s = getOpenStatus(place, now).state
   return s === 'open24' || s === 'open' || s === 'closing'
 }
+
+/**
+ * Trả về chuỗi khung giờ làm việc gọn gàng để hiển thị khi hover vào tag trạng thái giờ.
+ */
+export function getHoursSummary(place: Place): string {
+  const f = place.bhyt
+  if (!f) {
+    return 'Thứ 2 – Thứ 6: 07:00 – 16:30\nSáng Thứ 7: 07:00 – 11:30\nNghỉ CN (trừ cấp cứu)\n(Tham khảo giờ hành chính)'
+  }
+  const raw = (f.hours ?? '').trim()
+  if (raw) {
+    const cleaned = raw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join('\n')
+    if (f.er && !/24\s*\/\s*(24|7)|cả ngày|suốt ngày/.test(cleaned.toLowerCase())) {
+      return `Cấp cứu / trực: 24/24\n${cleaned}`
+    }
+    return cleaned
+  }
+  if (f.er) {
+    return 'Trực / Cấp cứu 24/24 (tất cả các ngày)'
+  }
+  return 'Chưa có khung giờ chi tiết.\nVui lòng liên hệ cơ sở để xác nhận.'
+}
+

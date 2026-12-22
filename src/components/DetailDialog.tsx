@@ -163,7 +163,7 @@ export function DetailDialog() {
               </div>
               <div>
                 <p>
-                  <b>Giờ khám và ghi chú (nguyên văn)</b>
+                  <b>Giờ khám và ghi chú</b>
                 </p>
                 <div className="note">{f.hours}</div>
               </div>
